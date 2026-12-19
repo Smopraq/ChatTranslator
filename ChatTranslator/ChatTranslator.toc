@@ -1,0 +1,22 @@
+## Interface: 11200
+## Title: ChatTranslator
+## Notes: Offline chat translator: Slovak and Czech <-> English. Built-in phrase database and Wiktionary word lists. No internet, no external program.
+## Author: L
+## Version: 0.8.2
+## SavedVariables: ChatTranslatorDB
+Compat.lua
+Core.lua
+Data_Shared.lua
+Data_enSK.lua
+Data_enCS.lua
+Data_csSK.lua
+Data_skVerbs.lua
+Data_csVerbs.lua
+Data_csWords.lua
+Data_skWords.lua
+Data_skWiki.lua
+Data_csWiki.lua
+Data_lang.lua
+Data_skEN.lua
+Main.lua
+UI.lua
