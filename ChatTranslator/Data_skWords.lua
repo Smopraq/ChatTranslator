@@ -10,7 +10,7 @@
 --   "n"  neuter in -o          mest   -> mesto, mesta, meste, mestom, mestá
 --   extra = { forms } for irregular plurals etc.
 local N = {
-    { "meč", "m", "sword", "swords" }, { "štít", "m", "shield", "shields" }, { "prsteň", "m", "ring", "rings" },
+    { "meč", "m", "sword", "swords" }, { "dom", "m", "house", "houses" }, { "štít", "m", "shield", "shields" }, { "prsteň", "m", "ring", "rings" },
     { "plášť", "m", "cloak", "cloaks" }, { "opasok", "m", "belt", "belts", extra = { "opasku" }, extraPl = { "opasky", "opaskov" } },
     { "náhrdelník", "m", "necklace", "necklaces" }, { "luk", "m", "bow", "bows" }, { "kôň", "m", "horse", "horses", extra = { "koňa" }, extraPl = { "kone", "koní" } },
     { "item", "m", "item", "items" }, { "drop", "m", "drop", "drops" }, { "loot", "m", "loot", "loot" },
@@ -21,7 +21,7 @@ local N = {
     { "pet", "m", "pet", "pets" }, { "mount", "m", "mount", "mounts" }, { "enchant", "m", "enchant", "enchants" },
     { "recept", "m", "recipe", "recipes" }, { "materiál", "m", "material", "materials" }, { "kľúč", "m", "key", "keys" },
     { "portál", "m", "portal", "portals" }, { "vchod", "m", "entrance", "entrances" }, { "východ", "m", "exit", "exits" },
-    { "most", "m", "bridge", "bridges" }, { "hrad", "m", "castle", "castles" }, { "les", "m", "forest", "forests" },
+    { "most", "m", "bridge", "bridges" }, { "strom", "m", "tree", "trees" }, { "hrad", "m", "castle", "castles" }, { "les", "m", "forest", "forests" },
     { "kopec", "m", "hill", "hills", extra = { "kopca", "kopci", "kopcom" }, extraPl = { "kopce", "kopcov" } },
     { "ostrov", "m", "island", "islands" }, { "tábor", "m", "camp", "camps" }, { "obchod", "m", "shop", "shops" },
     { "čas", "m", "time", "times" }, { "deň", "m", "day", "days", extra = { "dňa", "dňom" }, extraPl = { "dni", "dní" } },
@@ -124,6 +124,16 @@ for i = 1, table.getn(N) do
     if n.extra then
         for j = 1, table.getn(n.extra) do put(n.extra[j], en) end
     end
+    -- 0.8.5 animacy: people and creatures have "-i" plurals with a softened
+    -- last consonant (ork -> orci, obchodník -> obchodníci, mních -> mnísi)
+    -- and, for animals, also "-y" (vlky, draky)
+    if typ == "ma" then
+        local soft = { k = "c" }
+        local last = string.sub(stem, -1)
+        if string.sub(stem, -2) == "ch" then put(string.sub(stem, 1, -3) .. "si", pl)
+        elseif soft[last] then put(string.sub(stem, 1, -2) .. soft[last] .. "i", pl) end
+        put(stem .. "y", pl)
+    end
     -- plural first: "tašky" is far more often "bags" than "of the bag"
     for j = 1, table.getn(e.pl) do put(stem .. e.pl[j], pl) end
     for j = 1, table.getn(e.sg) do put(stem .. e.sg[j], en) end
@@ -136,6 +146,19 @@ for i = 1, table.getn(A) do
     local stem, en = A[i][1], A[i][2]
     if string.find(stem, "ý$") then stem = string.sub(stem, 1, -3) end -- "celý" -> "cel"
     for j = 1, table.getn(AE) do put(stem .. AE[j], en) end
+end
+
+-- the same nouns and adjectives as dictionary forms, for the word-form
+-- engine in Core.lua (possessives: bratov meč = brother's sword)
+local NOM = { m = "", ma = "", f = "a", n = "o" }
+ChatTranslator.handLemmas = { n = {}, a = {} }
+for i = 1, table.getn(N) do
+    ChatTranslator.handLemmas.n[N[i][1] .. NOM[N[i][2]]] = N[i][3]
+end
+for i = 1, table.getn(A) do
+    local stem = A[i][1]
+    if not string.find(stem, "ý$") then stem = stem .. "ý" end
+    ChatTranslator.handLemmas.a[stem] = A[i][2]
 end
 
 ChatTranslator.generated = ChatTranslator.generated or {}

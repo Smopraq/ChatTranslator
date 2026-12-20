@@ -1,5 +1,5 @@
 -- ChatTranslator: UI.lua
--- The small panel (power switch + two toggles) and click-to-copy.
+-- The small panel (power switch, two toggles, channel list) and click-to-copy.
 -- Same file on 1.12 (Lua 5.0) and 1.14 Classic (Lua 5.1):
 --  * script handlers never use the 1.12 globals this/event/arg1, except
 --    OnUpdate's elapsed time, which 1.12 passes in arg1
@@ -22,6 +22,7 @@ local C_FROMEN = { 1.0, 0.76, 0.22 } -- "EN > ...": gold
 local C_OFF = { 0.45, 0.45, 0.5 }
 
 local frame, power, toggles = nil, nil, {}
+local chanBar, chanList = nil, nil
 
 local function db() return ChatTranslatorDB end
 
@@ -114,10 +115,14 @@ local function langState(L)
 end
 UI.LangState = function(i) return langState(LANGS[i]) end
 
+-- 0.8.24: three states per click: X > EN, then EN > X, then off, then back
 local function flip(L)
     local d = db().dirs
-    if langState(L) == "to" then
+    local s = langState(L)
+    if s == "to" then
         d[L.to] = false; d[L.from] = true
+    elseif s == "from" or s == "both" then
+        d[L.to] = false; d[L.from] = false
     else
         d[L.to] = true; d[L.from] = false
     end
@@ -161,8 +166,8 @@ local function makeToggle(i, x)
     b:SetScript("OnMouseUp", function() b.label:SetPoint("CENTER", b, "CENTER", 2, 0) end)
     b:SetScript("OnEnter", function()
         tooltip(b, L.name, { "Now: " .. (b.desc or ""),
-            "Click to switch between " .. L.code .. " > EN (" .. L.name ..
-            " chat shown in English) and EN > " .. L.code .. " (English chat shown in " .. L.name .. ")." })
+            "Click to go through " .. L.code .. " > EN (" .. L.name ..
+            " chat shown in English), EN > " .. L.code .. " (English chat shown in " .. L.name .. ") and off." })
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b.lang = L
@@ -202,6 +207,181 @@ local function paintToggle(b, on)
 end
 
 ---------------------------------------------------------------------------
+-- channel list: which chats are translated. A slim bar under the two
+-- buttons ("Channels  W P R G +1") opens a list under the panel with one
+-- switch per chat type and per numbered channel (Main.lua: db.groups,
+-- db.chans, CT.ChannelList).
+---------------------------------------------------------------------------
+local GROUPS = {
+    { key = "whisper", name = "Whisper", short = "W" },
+    { key = "party", name = "Party", short = "P" },
+    { key = "raid", name = "Raid", short = "R" },
+    { key = "guild", name = "Guild", short = "G" },
+    { key = "say", name = "Say", short = "S" },
+    { key = "yell", name = "Yell", short = "Y" },
+    { key = "battleground", name = "Battleground", short = "BG" },
+}
+local RW, RH = 84, 15   -- one switch in the list (two per row)
+local rows = {}         -- switch buttons, made when first needed
+
+local function paintRow(r, on)
+    local c = C_OFF
+    if r.on then c = C_TOEN end
+    if not on then c = C_OFF end
+    r.box:SetVertexColor(c[1], c[2], c[3], 1)
+    if r.on then
+        r.label:SetText("|cffffffff" .. r.name .. "|r")
+        r:SetAlpha(on and 1 or 0.6)
+    else
+        r.label:SetText(hex(C_OFF) .. r.name .. "|r")
+        r:SetAlpha(0.8)
+    end
+end
+
+local function makeRow(i)
+    local r = CreateFrame("Button", "ChatTranslatorChannel" .. i, chanList)
+    r:SetWidth(RW)
+    r:SetHeight(RH)
+    r:RegisterForClicks("LeftButtonUp")
+    r.bg = solid(r, "BACKGROUND", { 0.10, 0.12, 0.18 }, 0.9)
+    r.bg:SetAllPoints(r)
+    r.hover = solid(r, "HIGHLIGHT", { 1, 1, 1 }, 0.08)
+    r.hover:SetAllPoints(r)
+    r.hover:SetBlendMode("ADD")
+    r.box = solid(r, "ARTWORK", C_TOEN, 1)
+    r.box:SetWidth(7)
+    r.box:SetHeight(7)
+    r.box:SetPoint("LEFT", r, "LEFT", 5, 0)
+    r.label = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    r.label:SetPoint("LEFT", r, "LEFT", 16, 0)
+    r:SetScript("OnClick", function()
+        local d = db()
+        if r.group then
+            d.groups[r.key] = not d.groups[r.key]
+        else
+            if d.chans[r.key] then d.chans[r.key] = nil else d.chans[r.key] = true end
+        end
+        click()
+        UI.Refresh()
+        r.tip() -- the mouse is on it: show the new state
+    end)
+    r.tip = function()
+        local what = r.name .. " chat"
+        if not r.group then what = "channel " .. r.name end
+        local lines = { "Now: " .. (r.on and ("translating " .. what) or ("not translating " .. what)) }
+        if not db().enabled then lines[1] = lines[1] .. " (translator is off)" end
+        table.insert(lines, "Click to switch it " .. (r.on and "off." or "on."))
+        tooltip(r, r.name, lines)
+    end
+    r:SetScript("OnEnter", function() r.tip() end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    rows[i] = r
+    return r
+end
+
+-- fills the list and the bar's summary; called by UI.Refresh
+function UI.RefreshChannels()
+    if not chanBar then return end
+    local d = db()
+    local on = d.enabled
+    local items = {}
+    for i = 1, table.getn(GROUPS) do
+        local g = GROUPS[i]
+        table.insert(items, { key = g.key, name = g.name, short = g.short, group = true, on = d.groups[g.key] and true or false })
+    end
+    local chans = CT.ChannelList and CT.ChannelList() or {}
+    for i = 1, table.getn(chans) do
+        table.insert(items, { key = chans[i].key, name = chans[i].name, on = chans[i].on })
+    end
+    -- summary on the bar: short names of the chat types on, +N channels
+    local parts, nch = {}, 0
+    for i = 1, table.getn(items) do
+        local it = items[i]
+        if it.on then
+            if it.group then table.insert(parts, it.short) else nch = nch + 1 end
+        end
+    end
+    if nch > 0 then table.insert(parts, "+" .. nch) end
+    local sum = table.concat(parts, " ")
+    if sum == "" then sum = "none" end
+    local arrow = "v"
+    if chanList and chanList:IsShown() then arrow = "^" end
+    chanBar.label:SetText(hex(C_OFF) .. "Channels|r")
+    if on then
+        chanBar.sum:SetText(hex(C_TOEN) .. sum .. "|r  |cff888888" .. arrow .. "|r")
+    else
+        chanBar.sum:SetText(hex(C_OFF) .. sum .. "  " .. arrow .. "|r")
+    end
+    chanBar.items = items
+    if not chanList or not chanList:IsShown() then return end
+    local n = table.getn(items)
+    for i = 1, n do
+        local r = rows[i] or makeRow(i)
+        local it = items[i]
+        r.key, r.name, r.group, r.on = it.key, it.name, it.group, it.on
+        r:ClearAllPoints()
+        local col = (i - 1) - math.floor((i - 1) / 2) * 2 -- no math.mod: it throws on 1.14
+        local line = math.floor((i - 1) / 2)
+        r:SetPoint("TOPLEFT", chanList, "TOPLEFT", 5 + col * (RW + 2), -5 - line * (RH + 2))
+        paintRow(r, on)
+        r:Show()
+    end
+    for i = n + 1, table.getn(rows) do rows[i]:Hide() end
+    chanList:SetHeight(10 + math.floor((n + 1) / 2) * (RH + 2) - 2)
+end
+
+function UI.ToggleChannels()
+    if not chanList then return end
+    if chanList:IsShown() then chanList:Hide() else chanList:Show() end
+    UI.RefreshChannels()
+end
+
+local function makeChannelBar()
+    chanBar = CreateFrame("Button", "ChatTranslatorWindowChannels", frame)
+    chanBar:SetWidth(W - 10)
+    chanBar:SetHeight(14)
+    chanBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 5, -53)
+    chanBar:RegisterForClicks("LeftButtonUp")
+    chanBar.bg = solid(chanBar, "BACKGROUND", { 0.10, 0.12, 0.18 }, 0.6)
+    chanBar.bg:SetAllPoints(chanBar)
+    chanBar.hover = solid(chanBar, "HIGHLIGHT", { 1, 1, 1 }, 0.07)
+    chanBar.hover:SetAllPoints(chanBar)
+    chanBar.hover:SetBlendMode("ADD")
+    chanBar.label = chanBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    chanBar.label:SetPoint("LEFT", chanBar, "LEFT", 5, 0)
+    chanBar.sum = chanBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    chanBar.sum:SetPoint("RIGHT", chanBar, "RIGHT", -5, 0)
+    chanBar.sum:SetJustifyH("RIGHT")
+    chanBar:SetScript("OnClick", function() click(); UI.ToggleChannels() end)
+    chanBar:SetScript("OnEnter", function()
+        local on, off = {}, {}
+        local items = chanBar.items or {}
+        for i = 1, table.getn(items) do
+            if items[i].on then table.insert(on, items[i].name) else table.insert(off, items[i].name) end
+        end
+        if table.getn(on) == 0 then on = { "nothing" } end
+        tooltip(chanBar, "Channels", { "Translated: " .. table.concat(on, ", ") .. ".",
+            "Click to choose which chats are translated. A channel you join later shows up in the list." })
+    end)
+    chanBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- the list opens under the panel, in the same style
+    chanList = CreateFrame("Frame", "ChatTranslatorChannelList", frame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    chanList:SetWidth(W)
+    chanList:SetHeight(40)
+    chanList:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 2)
+    chanList:SetBackdrop({
+        bgFile = TEX, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 14,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    chanList:SetBackdropColor(C_BG[1], C_BG[2], C_BG[3], C_BG[4])
+    chanList:SetBackdropBorderColor(C_BORDER[1], C_BORDER[2], C_BORDER[3], 0.6)
+    chanList:EnableMouse(true)
+    chanList:Hide()
+end
+
+---------------------------------------------------------------------------
 -- panel
 ---------------------------------------------------------------------------
 local function savePosition()
@@ -237,6 +417,7 @@ function UI.Refresh()
         frame.line:SetVertexColor(0.5, 0.5, 0.55, 0.6)
     end
     for i = 1, table.getn(toggles) do paintToggle(toggles[i], on) end
+    UI.RefreshChannels()
     if UI.RefreshMinimap then UI.RefreshMinimap() end
 end
 
@@ -246,7 +427,7 @@ function UI.Init()
     -- newer clients need the backdrop template for SetBackdrop; 1.12 has none
     frame = CreateFrame("Frame", "ChatTranslatorWindow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     frame:SetWidth(W)
-    frame:SetHeight(55)
+    frame:SetHeight(71)
     frame:SetFrameStrata("MEDIUM")
     frame:SetBackdrop({
         bgFile = TEX, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -300,7 +481,7 @@ function UI.Init()
     end)
     power:SetScript("OnEnter", function()
         tooltip(power, "Translator on / off", { "Turns all translation on or off.",
-            "Click a [copy] after a translation in chat to copy it. /ct lists the commands." })
+            "Click a translated text in chat to copy it. /ct lists the commands." })
     end)
     power:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
@@ -323,6 +504,7 @@ function UI.Init()
     -- the two language buttons side by side under the header
     toggles[1] = makeToggle(1, 5)
     toggles[2] = makeToggle(2, 5 + BW + 2)
+    makeChannelBar()
 
     place()
     if db().ui.shown then frame:Show() else frame:Hide() end
@@ -431,7 +613,7 @@ end
 
 ---------------------------------------------------------------------------
 -- click to copy
--- Each translation in chat ends with a [copy] link. Clicking it:
+-- 0.8.25: the translated text in chat is itself a link. Clicking it:
 --  1. tries the game's CopyToClipboard where the client has one (newer
 --     clients). If the game blocks it for addons, the addon notices
 --     (ADDON_ACTION_BLOCKED / FORBIDDEN) and stops trying;
@@ -445,7 +627,7 @@ function UI.CopyLink(text)
     recentN = recentN + 1
     recent[recentN] = text
     recent[recentN - KEEP] = nil
-    return "|cff4fa8ff|Hctcopy:" .. recentN .. "|h[copy]|h|r"
+    return "|cffffffcc|Hctcopy:" .. recentN .. "|h\"" .. text .. "|cffffffcc\"|h|r"
 end
 
 local function plain(s)

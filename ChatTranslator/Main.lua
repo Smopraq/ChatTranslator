@@ -15,10 +15,13 @@ local DEFAULTS = {
     noAccents = false,   -- strip č š ž ... if your chat font shows boxes
     frame = 1,           -- ChatFrame number to print in
     showSelf = false,    -- translate your own messages too
+    -- chat types translated (0.8.4: only whispers, party, raid and guild
+    -- at first; the rest is switched on in the panel's channel list)
     groups = {
-        say = true, yell = true, whisper = true, party = true, raid = true,
-        guild = true, channel = true, battleground = true,
+        say = false, yell = false, whisper = true, party = true, raid = true,
+        guild = true, battleground = false,
     },
+    chans = {},          -- numbered channels translated, by name: { worldlfg = true }
 }
 
 -- event -> { group, label }
@@ -27,6 +30,7 @@ local EVENTS = {
     CHAT_MSG_YELL = { "yell", "Y" },
     CHAT_MSG_WHISPER = { "whisper", "W" },
     CHAT_MSG_PARTY = { "party", "P" },
+    CHAT_MSG_PARTY_LEADER = { "party", "P" }, -- newer clients only
     CHAT_MSG_RAID = { "raid", "R" },
     CHAT_MSG_RAID_LEADER = { "raid", "RL" },
     CHAT_MSG_RAID_WARNING = { "raid", "RW" },
@@ -98,10 +102,39 @@ end
 -- Translate a line every way that is switched on. Returns a list of
 -- { text, ratio, tag, sure, from }; English lines can get two (Czech and
 -- Slovak). from: "SK", "CZ", "SK/CZ" (could be either), "EN>CZ" or "EN>SK".
+-- 0.8.7: names of the people in the group and of the last people who
+-- wrote, so "Dresiku" (a name in a Czech / Slovak form) stays "Dresik"
+local recentNames, recentPos = {}, 0
+local function seenName(author)
+    if type(author) ~= "string" or author == "" then return end
+    local n = CT.ShortName and CT.ShortName(author) or author
+    for i = 1, table.getn(recentNames) do if recentNames[i] == n then return end end
+    recentPos = recentPos + 1
+    if recentPos > 60 then recentPos = 1 end
+    recentNames[recentPos] = n
+end
+local function groupNames()
+    local t = {}
+    for i = 1, table.getn(recentNames) do t[i] = recentNames[i] end
+    local function add(n)
+        if type(n) == "string" and n ~= "" then table.insert(t, CT.ShortName and CT.ShortName(n) or n) end
+    end
+    pcall(function()
+        for i = 1, 4 do add(UnitName("party" .. i)) end
+        local n = 0
+        if type(GetNumRaidMembers) == "function" then n = GetNumRaidMembers() or 0
+        elseif type(GetNumGroupMembers) == "function" and type(IsInRaid) == "function" and IsInRaid() then n = GetNumGroupMembers() or 0 end
+        if type(GetRaidRosterInfo) == "function" then
+            for i = 1, n do add((GetRaidRosterInfo(i))) end
+        end
+    end)
+    return t
+end
+
 local function translateLine(msg)
     local db = ChatTranslatorDB
     local d = db.dirs
-    local opts = { noAccents = db.noAccents, unknownStart = UNKNOWN_START, unknownEnd = UNKNOWN_END }
+    local opts = { noAccents = db.noAccents, unknownStart = UNKNOWN_START, unknownEnd = UNKNOWN_END, names = groupNames() }
     -- read as Slovak/Czech first: also tells if the line is in their language
     local skRes, skRatio, skKnown, skSure, skScore, skAllowed = nil, 0, 0, false, -1, false
     local skSrc = nil
@@ -222,10 +255,11 @@ flusher:SetScript("OnUpdate", function()
     printing = false
 end)
 
--- " [copy]" after a translation: click it to copy the text (UI.lua)
-local function copyLink(text)
-    if CT.UI and CT.UI.CopyLink then return " " .. CT.UI.CopyLink(text) end
-    return ""
+-- 0.8.25: the translated text itself is the copy link (no [copy] any more):
+-- click it to copy the text (UI.lua). In quotes, pale yellow.
+local function copyText(text)
+    if CT.UI and CT.UI.CopyLink then return CT.UI.CopyLink(text) end
+    return "|cffffffcc\"" .. text .. "\"|r"
 end
 
 -- [SK] [CZ] (cyan: shown in English) or [EN>CZ] [EN>SK] (gold), like the panel
@@ -238,12 +272,13 @@ end
 CT.FromTag = fromTag
 
 local function show(msg, author, translation, from, channel)
-    local who = "line"
+    local who = nil
     if author and author ~= "" then who = CT.ShortName(author) end
-    local it = { msg = msg, who = (author and author ~= "") and who or nil, frames = {}, order = {},
+    -- 0.8.25, short form the user asked for: ^[EN>SK] Brainfever: "text"
+    local it = { msg = msg, who = who, frames = {}, order = {},
                  channel = channel,
-                 line = "|cff66ccff   ^|r " .. fromTag(from) .. "|cff66ccfftranslation of " .. who .. ":|r |cffffffcc" ..
-                        translation .. "|r" .. copyLink(translation) }
+                 line = "|cff66ccff^|r" .. fromTag(from) .. (who and ("|cff66ccff" .. who .. ":|r ") or "") ..
+                        copyText(translation) }
     -- windows that printed the line before this addon got the event (in
     -- the same screen frame: an older line with the same text is another
     -- message)
@@ -256,11 +291,59 @@ local function show(msg, author, translation, from, channel)
     flusher:Show()
 end
 
+-- Numbered channels ("1. General - Elwynn Forest", "7. WorldLFG") are
+-- chosen one by one, by name without the number and zone: key "general",
+-- shown as "General".
+local seenChannels = {}   -- key -> name, channels that had a line this session
+function CT.ChannelKey(chanName)
+    if type(chanName) ~= "string" then return nil end
+    local name = string.gsub(chanName, "^%s*%d+%.%s*", "")
+    name = string.gsub(name, "%s+%-%s+.*$", "")
+    name = string.gsub(name, "^%s+", "")
+    name = string.gsub(name, "%s+$", "")
+    if name == "" then return nil end
+    return string.lower(name), name
+end
+
+-- the channels to list in the panel: joined now, seen this session, or
+-- switched on earlier. Each { key, name, on }, sorted by name.
+function CT.ChannelList()
+    local db = ChatTranslatorDB
+    local names = {}
+    if GetChannelName then
+        for i = 1, 10 do
+            local ok, id, name = pcall(GetChannelName, i)
+            if ok and id and id ~= 0 and type(name) == "string" then
+                local k, n = CT.ChannelKey(name)
+                if k then names[k] = n end
+            end
+        end
+    end
+    for k, n in pairs(seenChannels) do names[k] = names[k] or n end
+    for k, v in pairs(db.chans) do if v then names[k] = names[k] or k end end
+    local list = {}
+    for k, n in pairs(names) do table.insert(list, { key = k, name = n, on = db.chans[k] and true or false }) end
+    table.sort(list, function(a, b) return a.key < b.key end)
+    return list
+end
+
 local function handle(ev, msg, author, chanName)
     local db = ChatTranslatorDB
     if not db or not db.enabled then return end
     local info = EVENTS[ev]
-    if not info or not db.groups[info[1]] then return end
+    if not info then return end
+    seenName(author)
+    if info[1] == "channel" then
+        local key, name = CT.ChannelKey(chanName)
+        if not key then return end
+        if not seenChannels[key] then
+            seenChannels[key] = name
+            if CT.UI and CT.UI.RefreshChannels then CT.UI.RefreshChannels() end
+        end
+        if not db.chans[key] then return end
+    elseif not db.groups[info[1]] then
+        return
+    end
     if not db.showSelf and CT.ShortName(author) == UnitName("player") then return end
 
     hookChatFrames() -- chat windows opened since the last line
@@ -290,6 +373,15 @@ frame:SetScript("OnEvent", function(self, ev, a1, a2, a3, a4)
             -- 0.3.1: the old default 60% hid most real Slovak sentences
             if not db.version and db.minRatio == 0.6 then db.minRatio = 0.3 end
             db.version = 31 -- settings format marker (0.3.1 migration), not the addon version
+            -- 0.8.4: channels are chosen one by one; start with only
+            -- whispers, party, raid and guild (as the user asked)
+            if not db.chanSel then
+                db.chanSel = 1
+                db.groups = { say = false, yell = false, whisper = true, party = true,
+                              raid = true, guild = true, battleground = false }
+                db.chans = {}
+            end
+            db.groups.channel = nil -- before 0.8.4: all numbered channels at once
             if not db.reader and db.pair == "en-sk" then db.reader = "sk" end -- from 0.1.0
             db.pair = nil
             local first = false
@@ -333,6 +425,11 @@ local function status()
     for k, v in pairs(db.groups) do table.insert(g, k .. "=" .. (v and "on" or "off")) end
     table.sort(g)
     out("chat types: " .. table.concat(g, ", "))
+    local c = {}
+    local list = CT.ChannelList()
+    for i = 1, table.getn(list) do table.insert(c, list[i].name .. "=" .. (list[i].on and "on" or "off")) end
+    if table.getn(c) == 0 then c = { "none joined" } end
+    out("channels: " .. table.concat(c, ", "))
     if CT.UI then CT.UI.Refresh() end
 end
 
@@ -341,14 +438,15 @@ local function help()
     out("/ct on | off  - turn translation on or off")
     out("/ct ui  - show or hide the panel (on/off, Czech and Slovak buttons); /ct ui reset puts it back in the middle")
     out("/ct minimap  - hide or show the minimap button")
-    out("/ct copy  - copy the last translation (or click [copy] after any translation)")
+    out("/ct copy  - copy the last translation (or click any translated text in chat)")
     out("/ct way csen | encs | sken | ensk  - switch one way on or off (CZ->EN, EN->CZ, SK->EN, EN->SK)")
     out("/ct lang en | sk | cs | both | bothcs  - quick set (en: Czech/Slovak shown in English, sk: English shown in Slovak, cs: English shown in Czech)")
     out("/ct test <text>  - translate a line now")
     out("/ct accents on | off  - show or strip č š ž ľ (if you see boxes)")
     out("/ct frame <1-7>  - chat window to print in")
     out("/ct ratio <0-100>  - how much of a line must be understood (lines with č š ž ľ ... are always shown)")
-    out("/ct type <say, yell, whisper, party, raid, guild, channel or battleground> on | off")
+    out("/ct type <whisper, party, raid, guild, say, yell or battleground> on | off")
+    out("/ct channel <name> on | off  - a numbered channel, e.g. /ct channel WorldLFG on (or use the panel's Channels list)")
     out("/ct self on | off  - translate your own messages too")
     out("/ct status")
 end
@@ -379,7 +477,7 @@ SlashCmdList["CHATTRANSLATOR"] = function(input)
             local r = list[i]
             local note = math.floor(r[2] * 100) .. "% understood"
             if r[4] then note = note .. ", Slovak/Czech letters" end
-            out(fromTag(r[5]) .. "(" .. note .. ") |cffffffcc" .. r[1] .. "|r" .. copyLink(r[1]))
+            out(fromTag(r[5]) .. "(" .. note .. ") " .. copyText(r[1]))
         end
     elseif cmd == "lang" or cmd == "language" then
         if lrest == "cz" then lrest = "cs" end
@@ -414,6 +512,18 @@ SlashCmdList["CHATTRANSLATOR"] = function(input)
         status()
     elseif cmd == "self" then
         db.showSelf = (lrest == "on"); status()
+    elseif cmd == "channel" or cmd == "chan" then
+        local _, _, nm, v = string.find(rest, "^(.-)%s*(%a*)$")
+        local lv = string.lower(v or "")
+        if lv ~= "on" and lv ~= "off" then nm, lv = rest, "" end
+        local key = CT.ChannelKey(nm)
+        if key then
+            if lv == "" then db.chans[key] = not db.chans[key] else db.chans[key] = (lv == "on") end
+            if not db.chans[key] then db.chans[key] = nil end
+        else
+            out("use: /ct channel <name> on | off")
+        end
+        status()
     elseif cmd == "type" then
         local _, _, g, v = string.find(lrest, "^(%a+)%s*(%a*)$")
         if g and db.groups[g] ~= nil then

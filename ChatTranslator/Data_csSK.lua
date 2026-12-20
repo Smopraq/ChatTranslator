@@ -377,6 +377,19 @@ ChatTranslator.extraExpand["sk-en"] = {
     ["jednou"] = "raz",
     ["tuhle"] = "túto",
     ["tuhletu"] = "túto",
+    ["ztratil"] = "stratil",
+    ["ztratila"] = "stratila",
+    ["ztratili"] = "stratili",
+    ["ztratit"] = "stratiť",
+    ["dražší"] = "drahší",
+    ["ragnarose"] = "ragnarosa",
+    ["spadl"] = "spadol",
+    ["snědl"] = "zjedol",
+    ["snědla"] = "zjedla",
+    ["snědli"] = "zjedli",
+    ["sníst"] = "zjesť",
+    ["sním"] = "zjem",
+    ["domů"] = "domov",
 }
 -- used only on lines that are clearly Czech, also where Slovak has the
 -- same spelling with another meaning (moc: Czech "very", Slovak "power")
@@ -422,6 +435,11 @@ for k, v in pairs({
     ["ze skupiny"] = "from the group", ["ze guildy"] = "from the guild", ["ze hry"] = "from the game", ["ze dungeonu"] = "from the dungeon",
     ["ze serveru"] = "from the server", ["ze města"] = "from town", ["ze stormwindu"] = "from Stormwind", ["ze školy"] = "from school",
     ["kde to jsem"] = "where am i", ["kde jsem"] = "where am i",
+    ["k obědu"] = "for lunch", ["k večeři"] = "for dinner", ["k snídani"] = "for breakfast", ["cizí hráč"] = "random player", ["cizího hráče"] = "random player", ["cizímu hráči"] = "to a random player", ["cizím hráčem"] = "random player", ["cizí hráči"] = "random players", ["cizí hráče"] = "random players", ["cizích hráčů"] = "random players", ["cizím hráčům"] = "to random players", ["cizími hráči"] = "random players", ["cizí člověk"] = "a stranger", ["cizí lidi"] = "strangers", ["cizí lidé"] = "strangers",
+    ["než čekal som"] = "than i expected", ["než čekala som"] = "than i expected", ["než som čekal"] = "than i expected",
+    ["hub"] = "mushrooms", ["hranolky"] = "fries",
+    ["půlnoc"] = "midnight", ["půlnoci"] = "midnight", ["do půlnoci"] = "until midnight", ["až do půlnoci"] = "until midnight",
+    ["od guildy"] = "from the guild", ["přátel"] = "friends", ["bez"] = "without", ["mince"] = "coins", ["mincí"] = "coins", ["minci"] = "coin", ["do přátel"] = "to friends",
 }) do if czp[k] == nil then czp[k] = v end end
 ChatTranslator.czech["sk-en"] = czp
 

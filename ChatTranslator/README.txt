@@ -1,4 +1,4 @@
-ChatTranslator 0.8.2 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.27 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -18,16 +18,169 @@ COMMAND: /ct  (new in 0.7.1; /chattranslator and the old /trans still work too)
 THE PANEL (new in 0.8.0)
 A small panel shows when the game starts. Drag it anywhere; it remembers the place.
   ON / OFF (top right)   turns all translation on or off
-  Czech button           click to flip:  CZ > EN  (Czech chat shown in English)
-                                         EN > CZ  (English chat shown in Czech)
-  Slovak button          click to flip:  SK > EN  (Slovak chat shown in English)
-                                         EN > SK  (English chat shown in Slovak)
+  Czech button           each click goes to the next:  CZ > EN  (Czech chat shown in English)
+                                                       EN > CZ  (English chat shown in Czech)
+                                                       CZ off   (no Czech translations)
+  Slovak button          each click goes to the next:  SK > EN  (Slovak chat shown in English)
+                                                       EN > SK  (English chat shown in Slovak)
+                                                       SK off   (no Slovak translations)
 Cyan = shown in English, gold = shown in Czech/Slovak. Start: CZ > EN and SK > EN.
 With EN > CZ and EN > SK both set, an English line gets two translations, marked (CZ) and (SK).
 Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the middle.
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.27 A much bigger English > Slovak / Czech word list, with the words in the right form.
+       New Data_enLex.lua: about 1,900 Slovak and 3,000 Czech nouns, 460 / 680 verbs and
+       550 / 880 adjectives from English Wiktionary, each with all its forms. New
+       EnGrammar.lua puts them in the case, person and tense the sentence needs:
+       "the queen gave me a golden ring" = Kráľovná mi dala zlatý prsteň / Královna mi dala
+       zlatý prsten, "i lost my sword in the river" = Stratil som svoj meč v rieke,
+       "we should attack from the north" = Mali by sme zaútočiť zo severu.
+       On 100 English test lines 73% of the words were known before, now all of them; on
+       70 more lines written afterwards 63-78% before, 97-99% on the first run.
+       Phrases of the phrase list and the LFG / WTS templates still win. Item names in
+       [brackets] are left alone. Slovak/Czech > English is unchanged.
+       Restart the game once (two new files); /reload is not enough.
+0.8.26 Idioms and chat slang are translated by meaning, not word by word. English > SK/CZ:
+       about 430 ("a bunch of new blood" = veľa nováčikov / hodně nováčků, "piece of cake" =
+       hračka, "hit the sack" = idem spať, "no rush", "my two cents", "tbh", "mb", "ikr").
+       A greeting on its own: "Morning" = Dobré ráno, "night all" = Dobrú noc všetkým.
+       SK/CZ > English: about 290 ("padám na hubu" = I'm dead tired, "drž palce" = keep your
+       fingers crossed, "je mi to ukradnuté" = I don't care, "nemám páru" = I have no idea).
+       Typos with two possible fixes now use the words around them: a fix that makes a known
+       phrase with its neighbours wins, then a verb form that fits the subject, then the far
+       more common word. When nothing decides, the word stays grey as before.
+0.8.25 Shorter translation line: ^[EN>SK] Brainfever: "text". No "translation of", no [copy]:
+       click the translated text itself to copy it.
+0.8.24 The Czech and Slovak buttons have a third state, off: CZ > EN, EN > CZ, CZ off, then back.
+       Each language can be turned off on its own. Translation itself is unchanged.
+0.8.23 pravopisne.sk sentence, clause and comma pages: "dám si pivo" = I'll have beer,
+       "má rád pvp" = likes pvp, "nehnevaj sa" / "nezlob se" = don't be mad, "bála sa" =
+       she was afraid, "bojí sa pavúkov" = is afraid of spiders, "šiel spať" = went to bed,
+       "neruším?" = am I disturbing?, "počúvaj ma" = listen to me, "je mi chladno",
+       "o nič nejde" = it's no big deal; pairs split by a comma: "buď teraz, alebo nikdy" =
+       either now, or never, "nemám ani zlato, ani čas"; "ideš alebo nie?" = or not.
+0.8.22 pravopisne.sk common mistakes and spelling pages (vybrané slová, y after l):
+       misspelled forms read right (nieje = is not, akorad, radsej, mejl, čet, onlajn);
+       "radšej pôjdem" = I'd rather go, "radšej nie" = better not, "rád ti pomôžem" =
+       I'll gladly help you, "akorát som prišiel" = I just came, "nie je to pravda" =
+       it's not true, "bolí ma hlava" = my head hurts (bolí = hurts, boli = were),
+       "je to jedno" = it doesn't matter, z času na čas, koniec koncov, záleží na tebe;
+       ~250 words from the spelling pages (obývačka, nevymýšľaj, voňavka, lýtko, plyš...).
+0.8.21 pravopisne.sk rule pages, part 2 (prepositions, interjections, subject / object /
+       predicate, attributes, passive, noun types, numerals, s/z): "z postele" = from bed,
+       "s otcom" = with father (singular after a preposition, not the plural it is spelled
+       like); "doručený kuriérom" = delivered by courier; "ona si kúpila" = she bought;
+       "je zelené" = green; months (v januári = in January); koľko je hodín, je zima,
+       zľakol som sa, dlho sme sa nevideli, stal sa, u nás, cez sviatky; "najviac ma baví
+       pvp" = I enjoy pvp the most; stál = stood, náš = our, múka = flour by their accents.
+0.8.20 pravopisne.sk rule pages, part 1 (Czech-isms, formal "vy", selected words, clauses,
+       adverbials, pronouns, word order, infinitive): "pán doktor" = doctor, "pán Novák" =
+       Mr. Novák; "kto to urobil" = who did it; "nikto nič nevie" = nobody knows anything
+       (no double negative); "ten meč je môj" = the sword is mine; svoj = my / your / his ...
+       by the verb; "kým čakám" = while I wait, "kým neprídem" = until I come; spať / späť,
+       stáť, tú, taký told apart by their accents; ~250 words (slúchadlá, tlačidlo, chrípka,
+       nesmiem, zídeme sa, budúci týždeň, 11-19, hundreds, thousands ...).
+0.8.19 Numerals and conjunctions (leitus.sk) and verbs (pravopisne.sk): compound numbers
+       (dvadsaťtri, pětadvacet = twenty-three, twenty-five), päťkrát = five times, pätoro,
+       dvojnásobný, mnohoraký; "aj ty aj ja" = both you and I, "ani ... ani" = neither ... nor,
+       "buď ... alebo / nebo" = either ... or, len čo, aj tak, tak či tak, ba, nielenže;
+       converbs (čakajúc = waiting), a passive participle alone (nesený = carried);
+       "kúpil by som si meč" = I would buy a sword, "boli by sme" = we would be,
+       "zabudli si" = they forgot; prší = it's raining, stmieva sa; "pokiaľ chceš" = if you want.
+0.8.18 The "sa" passive: "to sa píše s ý" = it is written with ý, "dvere sa otvárajú" = the
+       doors are opened (not when a person is the subject: "deti sa hrajú" = kids play).
+       "keď ..., tak ..." = when ..., then ...; "when someone writes" (not "will write").
+       množné číslo = plural, chyba = mistake (je to chyba, pravopisná chyba), mäkké í.
+0.8.17 ý / í typed the wrong way is understood (blýžim = blížim, mislim = myslím). A line
+       with Slovak and then the player's own English ("už sa blížim k cieľu im already
+       approaching the goal") translates only the Slovak part. "jednu babu" = a girl, he / she
+       in a "lebo" clause of its own ("lebo ma ohovárala" = because she ...), blížiť sa =
+       approach, mať rád in the past (nemal ma rád = didn't like me).
+0.8.16 Checked against Slovak grammar pages (leitus.sk). Passive voice: "telo bolo nájdené" =
+       the body was found, "koláč je pečený" = the cake is baked, Czech "byl nalezen" = he was
+       found (passive participles of ~490 Slovak and ~2900 Czech verbs, from Wiktionary).
+       Particles and interjections (nuž, kiežby, respektíve, menovite, skutočne, au, psst,
+       heš, chvalabohu ...), prepositions (popri, povyše, odo, predo mňa, v rámci, na rozdiel
+       od, z hľadiska), hocijaký, kdekoľvek, krajší / najkrajší, veselší.
+0.8.15 "aby som / abych" + past form = purpose: "prišiel som, aby som ti pomohol" = I came to
+       help you, "chcem, aby si mi pomohol" = I want you to help me, "povedz mu, aby prišiel" =
+       tell him to come. dostatočne dobrá = good enough, toho dosť = enough of it, preveriť =
+       check, words in quotes keep their quotes, gluttony words from a Slovak player
+       (pažravosť, nenásitnosť, obžerstvo, prežeranie sa, napchávanie sa).
+0.8.14 Future with words between: "tak ja ti budem teda skúšať písať slovensky" = okay then I
+       will try to write to you in Slovak, "budete nám pomáhať?" = will you help us?, "nebudem
+       čistiť" = I won't clean, "budu se to učit" = I will learn it, write to you.
+0.8.13 "děláš si srandu" / "robíš si srandu" = you're kidding (no more "you are are"), clock
+       times (čtvrt na dvanáct = quarter past eleven, pol deviatej = half past eight, tri
+       štvrte na sedem = quarter to seven), "už bude konec" = it'll be over soon, "už tam budu"
+       = I'll be there soon.
+0.8.12 Language names in all their forms (češtinu, slovenčinou, angličtině = Czech, Slovak,
+       English ...), colloquial Czech "we" forms (pojedem, půjdem, pomůžem = we'll go, we'll
+       go, we'll help), "to by bylo" = that would be, "moc těžké i na nás" = too hard even for
+       us, "ať se to učí" = so they learn it, brněnská hantýrka = Brno slang, "we can't".
+0.8.11 Adjectives used as nouns: "zabi toho zeleneho" = kill that green one, "daj to modrymu"
+       = give it to the blue one, colloquial -yho/-ymu endings (zelenyho), uspat/uspať = put to
+       sleep with the object in the right place ("skus zelenyho uspat" = try to put the green
+       one to sleep).
+0.8.10 Words: 203 Czech verbs with all their forms and Czech / Slovak slang that the addon
+       did not know, from English Wiktionary (umírá, pochází, štve mě to, zastřelil,
+       vypni to = turn it off ...). Game loanwords in every form, Slovak and Czech:
+       healni, resni, buffneš, invitni, summni, tradnem, tanknem, dispelni, lagujem,
+       grindím, kitujem, chcípol ... Chat slang: vole / ty vole = dude, borci = guys,
+       kurva = fuck, do prdele = damn it, v klidu = take it easy, no stres = no stress,
+       no tak = come on, no jasne = of course, sorko, hiler, dmg, mobky, grupa, inško.
+       gg, oom, dc, addon are kept as they are (not shown grey).
+0.8.9  "hej" = "hey" before a name, ty / vy / lidi / kluci ... and on Czech lines
+       (Slovak "hej" alone is still "yes"); hej hou = heigh-ho. Snehulienka / Sněhurka =
+       Snow White, tupajzlíci (all forms) = dumb dwarves. "+" is kept in the
+       translation. No "a" before a name (I see Snow White).
+0.8.8  English chat shorthand is no longer translated: nn (night night, was read as Czech
+       "nn" = no), gn, nite, sec, gg, wp, gl, hf, mb, sry, cya, wb, lol, ez, kk ...
+0.8.7  Names of people in your party / raid and of people who wrote in chat stay names,
+       also in Czech and Slovak forms (kam letíš Dresiku = where are you flying Dresik,
+       Marku = Marek, Thaliso = Thalisa). Conditional: by / bych / bys + past form (urobil
+       by som to = I would do it, mohol by si mi pomôcť = could you help me, mal by si
+       ísť = you should go). ať / nech + verb (ať nechytne aggro = so he doesn't pull
+       aggro, nech to urobí = let him do it). He / she added where the verb has no
+       subject (musí si myslieť, že je dôležitá = she has to think that she is
+       important). Chat words: no nic, no blbě, ani ne, trošku, seriál, aggro, uklikl
+       jsem se / preklikol som sa (misclicked), dělat že / robiť že (pretend), zajímá mě
+       to / zaujíma ma to, to by jí neprošlo, s mojí / s mojou (= with my wife), buff.
+0.8.6  Comparatives and superlatives of any adjective in the word lists (lacnejší = cheaper,
+       najťažší = the hardest, Czech pomaleji = slower, najrýchlejšie ako viem = as fast as
+       I can), "ako"/"jak" after them = than. Languages: slovensky je to ... = in Slovak it
+       is ..., nerozumiem česky = I don't understand Czech; language names with a capital.
+       "je to" outside a question = "it is". Past forms ending in -lo (stalo sa, išlo,
+       Czech bylo, šlo). About 200 common words that were missing (zrazu, priamo, nakoniec,
+       je mi to ľúto, Czech dům, poprvé, najednou ...) and bôčik / bůček = pork belly.
+0.8.5  Verb aspect: a perfective verb's present is read as the future (urobím / udělám =
+       I'll do, nájdem = I'll find), an imperfective one as an action going on
+       (pomáham = I'm helping, čistím = I'm cleaning), except with words like vždy, často,
+       každý deň (vždy kupujem = I always buy). With celý deň / celou noc / dlho an
+       imperfective past is "was doing" (robil som to celý deň = I was doing it all day).
+       Aspect comes from Wiktionary (about 700 Slovak and 4700 Czech verbs).
+       Masculine animacy: plurals of people and creatures (orci, vojaci, obchodníci,
+       Czech vojáci, orkové) and the Czech accusative (koupil jsem koně = a horse).
+       "predám ti to" is "I'll sell it to you"; "predám meč" stays WTS.
+0.8.4  Channel list: the panel's Channels bar opens a switch for each chat type (Whisper,
+       Party, Raid, Guild, Say, Yell, Battleground) and each channel you have joined
+       (General, Trade, WorldLFG ...). At first only whispers, party, raid and guild are
+       translated (also for existing settings, once). From chat: /ct channel <name> on | off.
+       Better English in translations: articles (a/the), plurals, word order (for lunch,
+       at home), there is/are, I'm going, random player.
+0.8.3  Word forms: past, present, future and imperative of every verb, and the case
+       forms of nouns and adjectives (v horách, na obed, francúzske), Slovak and Czech.
+       Verbs, nouns and adjectives not in the hand lists are looked up in two new
+       Wiktionary lemma lists (Data_skLemmas.lua, Data_csLemmas.lua) and their forms
+       are made when first seen. Split past tense ("som ... upratoval", "som si ho
+       zmenil"), "teraz" with a past verb = "just", English plurals (potatoes).
+       A line that already gives its own English after a slash ("oni čistia/they are
+       cleaning") is not translated again. Latin and hyphenated names stay as typed.
+       Adjectives of every Slovak pattern (pekný, cudzí, páví, matkin, otcov) and Czech
+       (pěkný, cizí, matčin, otcův) in all cases: "s otcovým mečom" = "with father's sword".
+       "otcov" before a noun is "father's", after "bez" or "veľa" it is "fathers".
 0.8.2  Smaller panel: the CZ and SK buttons sit side by side and fit their labels,
        tighter header and padding (180 x 55 instead of 200 x 100).
 0.8.1  Everything below marked "new in 0.8.1": language tag, minimap button, translations
@@ -58,7 +211,7 @@ MINIMAP BUTTON (new in 0.8.1)
 Click: show or hide the panel. Drag: move it around the minimap. /ct minimap hides or shows it.
 
 COPY A TRANSLATION (new in 0.8.0)
-Every translation ends with a blue [copy]. Click it: a box opens with the text already
+Click the translated text (in quotes) of any translation: a box opens with the text already
 selected. Press Ctrl+C, then Esc. /ct copy does the same for the last translation.
 On clients that let addons write to the clipboard, the text is also copied directly
 (the box then says "Sent to the clipboard"); if the game blocks that, the addon stops trying.
@@ -79,7 +232,8 @@ Small typos (chceč instead of chceš) are understood when only one known word f
 /ct accents off     if Slovak letters (č š ž ľ ...) show as boxes or are missing
 /ct frame 2         print translations in chat window 2
 /ct ratio 30        only show a translation when at least 30% of the line is understood (default)
-/ct type channel off   stop translating a chat type (say yell whisper party raid guild channel battleground)
+/ct type say on        translate a chat type (whisper party raid guild say yell battleground)
+/ct channel Trade on   translate a numbered channel (or use the panel's Channels list)
 
 HOW IT WORKS (0.6.0)
 Data_skVerbs.lua and Data_skWords.lua hold about 120 verbs, 200 nouns and 85 adjectives;
@@ -93,10 +247,12 @@ Data_skWiki.lua and Data_csWiki.lua: about 6,600 Slovak and 13,000 Czech common 
 Wiktionary. They are only used for words nothing else knows, so they never change a
 hand-written translation.
 Data_enCS.lua: English -> Czech (same phrases as English -> Slovak).
-The addon now uses about 10 MB of memory and loads in about 1 second (0.5.0: 4 MB).
+The addon now uses about 25 MB of memory in 0.8.27 (0.8.26: 24 MB; 0.8.2: 13 MB) and loads in about 2 seconds
+(measured in plain Lua 5.0 on a PC, not in the game).
 
 CREDITS AND LICENSE OF THE WORD LISTS
-Data_skWiki.lua, Data_csWiki.lua, Data_csVerbs.lua and Data_csWords.lua contain data from
+Data_skWiki.lua, Data_csWiki.lua, Data_skLemmas.lua, Data_csLemmas.lua, Data_csVerbs.lua,
+Data_csWords.lua and Data_enLex.lua contain data from
 English Wiktionary (https://en.wiktionary.org), extracted by
 kaikki.org / wiktextract, licensed CC BY-SA 4.0 and GFDL. Word choice uses the
 FrequencyWords lists by Hermit Dave (github.com/hermitdave/FrequencyWords, CC BY-SA 4.0).

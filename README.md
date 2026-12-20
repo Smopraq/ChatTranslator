@@ -80,9 +80,9 @@ On clients that let addons write to the clipboard directly, the text is copied s
 - This is a **phrase and word translator, not a full machine translator**. Common game chat comes out well; long or unusual sentences may get odd word order, missing "a/the", or words left untranslated (shown in grey).
 - Slovak and Czech are often written the same way, so some lines are tagged `[SK/CZ]` instead of one language. On 732 test lines the tag was right on 550, `[SK/CZ]` on 182, and wrong on none.
 - Only **Slovak and Czech ↔ English**. Other languages are not translated.
-- The word lists make the addon use about **10 MB of memory** and add about **1 second** to loading.
+- The word lists make the addon use about **25 MB of memory** and add about **3 seconds** to loading.
 - New words can be added by hand in `Data_skEN.lua` (Slovak/Czech → English), `Data_enSK.lua` (English → Slovak) and `Data_enCS.lua` (English → Czech). Then `/console reloadui` on 1.12 or `/reload` on 1.14.
-- Not yet checked in game: whether the `[copy]` link is clickable on every 1.12 chat setup, and battleground chat on 1.14.2.
+- Not yet checked in game: whether the quoted text of a translation (the copy link) is clickable on every 1.12 chat setup, and battleground chat on 1.14.2.
 
 ## Credits and licenses
 
@@ -90,7 +90,7 @@ On clients that let addons write to the clipboard directly, the text is copied s
 
 The addon is under two licenses:
 
-- **Program code** (`Compat.lua`, `Core.lua`, `Main.lua`, `UI.lua`, the `.toc` files): [MIT](LICENSE).
+- **Program code** (`Compat.lua`, `Core.lua`, `EnGrammar.lua`, `Main.lua`, `UI.lua`, the `.toc` files): [MIT](LICENSE).
 - **Data files** (`ChatTranslator/Data_*.lua`): [Creative Commons Attribution-ShareAlike 4.0](LICENSE-DATA.txt) (CC BY-SA 4.0). If you share or change these files, keep this credit and share them under the same license.
 
 The data files use material from these sources, both licensed CC BY-SA 4.0:

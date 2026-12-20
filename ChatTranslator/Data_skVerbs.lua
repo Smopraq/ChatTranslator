@@ -153,12 +153,244 @@ local V = {
     { "dokončiť", "dokonč", "i", "dokončil", { "finish", "finishes", "finished" }, perf = true },
     { "vyjsť", { "vyjdem", "vyjdeš", "vyjde", "vyjdeme", "vyjdete", "vyjdú" }, nil, "vyšiel", { "work out", "works out", "worked out" }, perf = true, pastF = "vyšla", pastPl = "vyšli", skip = {} },
     { "vziať", { "vezmem", "vezmeš", "vezme", "vezmeme", "vezmete", "vezmú" }, nil, "vzal", { "take", "takes", "took" }, perf = true },
+    { "cítiť", "cít", "i", "cítil", { "feel", "feels", "felt" }, pastF = "cítila", pastPl = "cítili" },
+    -- 0.8.3: common verbs that were missing (from the most frequent unknown
+    -- past forms in Slovak subtitles, plus game words)
+    { "môcť", { "môžem", "môžeš", "môže", "môžeme", "môžete", "môžu" }, nil, "mohol", { "be able to", "is able to", "could" }, pastF = "mohla", pastPl = "mohli" },
+    { "zistiť", "zist", "i", "zistil", { "find out", "finds out", "found out" }, perf = true },
+    { "vravieť", { "vravím", "vravíš", "vraví", "vravíme", "vravíte", "vravia" }, nil, "vravel", { "say", "says", "said" } },
+    { "porozprávať", "porozpráv", "a", "porozprával", { "talk", "talks", "talked" }, perf = true },
+    { "rozprávať", "rozpráv", "a", "rozprával", { "talk", "talks", "talked" } },
+    { "stať", { "stanem", "staneš", "stane", "staneme", "stanete", "stanú" }, nil, "stal", { "happen", "happens", "happened" }, perf = true },
+    { "vyzerať", "vyzer", "a", "vyzeral", { "look", "looks", "looked" } },
+    { "páčiť", "páč", "i", "páčil", { "like", "likes", "liked" } },
+    { "klamať", { "klamem", "klameš", "klame", "klameme", "klamete", "klamú" }, nil, "klamal", { "lie", "lies", "lied" }, imp = "klam" },
+    { "požiadať", "požiad", "a", "požiadal", { "ask", "asks", "asked" }, perf = true },
+    { "spýtať", "spýt", "a", "spýtal", { "ask", "asks", "asked" }, perf = true },
+    { "opýtať", "opýt", "a", "opýtal", { "ask", "asks", "asked" }, perf = true },
+    { "spoznať", "spozn", "a", "spoznal", { "recognize", "recognizes", "recognized" }, perf = true },
+    { "chýbať", "chýb", "a", "chýbal", { "miss", "misses", "missed" } },
+    { "objaviť", "objav", "i", "objavil", { "discover", "discovers", "discovered" }, perf = true },
+    { "podariť", "podar", "i", "podaril", { "manage", "manages", "managed" }, perf = true },
+    { "zaujímať", "zaujím", "a", "zaujímal", { "interest", "interests", "interested" } },
+    { "premýšľať", "premýšľ", "a", "premýšľal", { "think", "thinks", "thought" } },
+    { "rozmýšľať", "rozmýšľ", "a", "rozmýšľal", { "think", "thinks", "thought" } },
+    { "zohnať", { "zoženiem", "zoženieš", "zoženie", "zoženieme", "zoženiete", "zoženú" }, nil, "zohnal", { "get", "gets", "got" }, perf = true },
+    { "spôsobiť", "spôsob", "i", "spôsobil", { "cause", "causes", "caused" }, perf = true },
+    { "udržať", "udrž", "i", "udržal", { "keep", "keeps", "kept" }, perf = true },
+    { "súhlasiť", "súhlas", "i", "súhlasil", { "agree", "agrees", "agreed" } },
+    { "vyriešiť", "vyrieš", "i", "vyriešil", { "solve", "solves", "solved" }, perf = true },
+    { "riešiť", "rieš", "i", "riešil", { "deal with", "deals with", "dealt with" } },
+    { "skontrolovať", "skontrol", "uje", "skontroloval", { "check", "checks", "checked" }, perf = true },
+    { "kontrolovať", "kontrol", "uje", "kontroloval", { "check", "checks", "checked" } },
+    { "stačiť", "stač", "i", "stačil", { "be enough", "is enough", "was enough" } },
+    { "priznať", "prizn", "a", "priznal", { "admit", "admits", "admitted" }, perf = true },
+    { "nazvať", { "nazvem", "nazveš", "nazve", "nazveme", "nazvete", "nazvú" }, nil, "nazval", { "call", "calls", "called" }, perf = true },
+    { "zmiznúť", "zmiz", "nu", "zmizol", { "disappear", "disappears", "disappeared" }, perf = true, pastF = "zmizla", pastPl = "zmizli" },
+    { "žiadať", "žiad", "a", "žiadal", { "ask for", "asks for", "asked for" } },
+    { "tancovať", "tanc", "uje", "tancoval", { "dance", "dances", "danced" } },
+    { "spievať", "spiev", "a", "spieval", { "sing", "sings", "sang" } },
+    { "všimnúť", "všim", "nu", "všimol", { "notice", "notices", "noticed" }, perf = true, pastF = "všimla", pastPl = "všimli" },
+    { "správať", "správ", "a", "správal", { "behave", "behaves", "behaved" } },
+    { "dozvedieť", { "dozviem", "dozvieš", "dozvie", "dozvieme", "dozviete", "dozvedia" }, nil, "dozvedel", { "find out", "finds out", "found out" }, perf = true },
+    { "strieľať", "strieľ", "a", "strieľal", { "shoot", "shoots", "shot" } },
+    { "poďakovať", "poďak", "uje", "poďakoval", { "thank", "thanks", "thanked" }, perf = true },
+    { "ochrániť", "ochrán", "i", "ochránil", { "protect", "protects", "protected" }, perf = true },
+    { "chrániť", "chrán", "i", "chránil", { "protect", "protects", "protected" } },
+    { "zlomiť", "zlom", "i", "zlomil", { "break", "breaks", "broke" }, perf = true },
+    { "podpísať", { "podpíšem", "podpíšeš", "podpíše", "podpíšeme", "podpíšete", "podpíšu" }, nil, "podpísal", { "sign", "signs", "signed" }, perf = true },
+    { "kričať", "krič", "i", "kričal", { "shout", "shouts", "shouted" } },
+    { "zobudiť", "zobud", "i", "zobudil", { "wake up", "wakes up", "woke up" }, perf = true },
+    { "prebudiť", "prebud", "i", "prebudil", { "wake up", "wakes up", "woke up" }, perf = true },
+    { "pokaziť", "pokaz", "i", "pokazil", { "break", "breaks", "broke" }, perf = true },
+    { "očakávať", "očakáv", "a", "očakával", { "expect", "expects", "expected" } },
+    { "zažiť", { "zažijem", "zažiješ", "zažije", "zažijeme", "zažijete", "zažijú" }, nil, "zažil", { "experience", "experiences", "experienced" }, perf = true },
+    { "potvrdiť", "potvrd", "i", "potvrdil", { "confirm", "confirms", "confirmed" }, perf = true },
+    { "zrušiť", "zruš", "i", "zrušil", { "cancel", "cancels", "cancelled" }, perf = true },
+    { "pokúšať", "pokúš", "a", "pokúšal", { "try", "tries", "tried" } },
+    { "varovať", "var", "uje", "varoval", { "warn", "warns", "warned" } },
+    { "vymyslieť", { "vymyslím", "vymyslíš", "vymyslí", "vymyslíme", "vymyslíte", "vymyslia" }, nil, "vymyslel", { "come up with", "comes up with", "came up with" }, perf = true },
+    { "vstúpiť", "vstúp", "i", "vstúpil", { "enter", "enters", "entered" }, perf = true },
+    { "vyspať", { "vyspím", "vyspíš", "vyspí", "vyspíme", "vyspíte", "vyspia" }, nil, "vyspal", { "sleep", "sleeps", "slept" }, perf = true },
+    { "mýliť", "mýl", "i", "mýlil", { "be wrong", "is wrong", "was wrong" } },
+    { "snívať", "snív", "a", "sníval", { "dream", "dreams", "dreamed" } },
+    { "naraziť", "naraz", "i", "narazil", { "run into", "runs into", "ran into" }, perf = true },
+    { "ukončiť", "ukonč", "i", "ukončil", { "end", "ends", "ended" }, perf = true },
+    { "objednať", "objedn", "a", "objednal", { "order", "orders", "ordered" }, perf = true },
+    { "vypočuť", { "vypočujem", "vypočuješ", "vypočuje", "vypočujeme", "vypočujete", "vypočujú" }, nil, "vypočul", { "hear", "hears", "heard" }, perf = true },
+    { "vystrašiť", "vystraš", "i", "vystrašil", { "scare", "scares", "scared" }, perf = true },
+    { "dohodnúť", "dohod", "nu", "dohodol", { "agree", "agrees", "agreed" }, perf = true, pastF = "dohodla", pastPl = "dohodli" },
+    { "priviesť", { "privediem", "privedieš", "privedie", "privedieme", "privediete", "privedú" }, nil, "priviedol", { "bring", "brings", "brought" }, perf = true, pastF = "priviedla", pastPl = "priviedli" },
+    { "priniesť", { "prinesiem", "prinesieš", "prinesie", "prinesieme", "prinesiete", "prinesú" }, nil, "priniesol", { "bring", "brings", "brought" }, perf = true, imp = "prines", pastF = "priniesla", pastPl = "priniesli" },
+    { "doniesť", { "donesiem", "donesieš", "donesie", "donesieme", "donesiete", "donesú" }, nil, "doniesol", { "bring", "brings", "brought" }, perf = true, imp = "dones", pastF = "doniesla", pastPl = "doniesli" },
+    { "odniesť", { "odnesiem", "odnesieš", "odnesie", "odnesieme", "odnesiete", "odnesú" }, nil, "odniesol", { "take", "takes", "took" }, perf = true, imp = "odnes", pastF = "odniesla", pastPl = "odniesli" },
+    { "niesť", { "nesiem", "nesieš", "nesie", "nesieme", "nesiete", "nesú" }, nil, "niesol", { "carry", "carries", "carried" }, pastF = "niesla", pastPl = "niesli" },
+    { "nosiť", "nos", "i", "nosil", { "carry", "carries", "carried" } },
+    { "zahrať", { "zahrám", "zahráš", "zahrá", "zahráme", "zahráte", "zahrajú" }, nil, "zahral", { "play", "plays", "played" }, perf = true, imp = "zahraj" },
+    { "slúžiť", "slúž", "i", "slúžil", { "serve", "serves", "served" } },
+    { "vydržať", "vydrž", "i", "vydržal", { "last", "lasts", "lasted" }, perf = true },
+    { "zabrániť", "zabrán", "i", "zabránil", { "prevent", "prevents", "prevented" }, perf = true },
+    { "smiať", { "smejem", "smeješ", "smeje", "smejeme", "smejete", "smejú" }, nil, "smial", { "laugh", "laughs", "laughed" } },
+    { "otočiť", "otoč", "i", "otočil", { "turn", "turns", "turned" }, perf = true, imp = "otoč" },
+    { "spustiť", "spust", "i", "spustil", { "start", "starts", "started" }, perf = true },
+    { "oznámiť", "oznám", "i", "oznámil", { "announce", "announces", "announced" }, perf = true },
+    { "presťahovať", "presťah", "uje", "presťahoval", { "move", "moves", "moved" }, perf = true },
+    { "prijať", { "prijmem", "prijmeš", "prijme", "prijmeme", "prijmete", "prijmú" }, nil, "prijal", { "accept", "accepts", "accepted" }, perf = true, imp = "prijmi" },
+    { "študovať", "štud", "uje", "študoval", { "study", "studies", "studied" } },
+    { "plánovať", "plán", "uje", "plánoval", { "plan", "plans", "planned" } },
+    { "prechádzať", "prechádz", "a", "prechádzal", { "go through", "goes through", "went through" } },
+    { "zaslúžiť", "zaslúž", "i", "zaslúžil", { "deserve", "deserves", "deserved" }, perf = true },
+    { "spomínať", "spomín", "a", "spomínal", { "mention", "mentions", "mentioned" } },
+    { "spomenúť", { "spomeniem", "spomenieš", "spomenie", "spomenieme", "spomeniete", "spomenú" }, nil, "spomenul", { "mention", "mentions", "mentioned" }, perf = true },
+    { "trafiť", "traf", "i", "trafil", { "hit", "hits", "hit" }, perf = true },
+    { "vybaviť", "vybav", "i", "vybavil", { "sort out", "sorts out", "sorted out" }, perf = true },
+    { "nasledovať", "nasled", "uje", "nasledoval", { "follow", "follows", "followed" }, imp = "nasleduj" },
+    { "zraniť", "zran", "i", "zranil", { "hurt", "hurts", "hurt" }, perf = true },
+    { "zaútočiť", "zaútoč", "i", "zaútočil", { "attack", "attacks", "attacked" }, perf = true },
+    { "útočiť", "útoč", "i", "útočil", { "attack", "attacks", "attacked" } },
+    { "odstrániť", "odstrán", "i", "odstránil", { "remove", "removes", "removed" }, perf = true },
+    { "vypiť", { "vypijem", "vypiješ", "vypije", "vypijeme", "vypijete", "vypijú" }, nil, "vypil", { "drink", "drinks", "drank" }, perf = true },
+    { "zložiť", "zlož", "i", "zložil", { "put down", "puts down", "put down" }, perf = true },
+    { "skrývať", "skrýv", "a", "skrýval", { "hide", "hides", "hid" } },
+    { "skryť", { "skryjem", "skryješ", "skryje", "skryjeme", "skryjete", "skryjú" }, nil, "skryl", { "hide", "hides", "hid" }, perf = true },
+    { "schovať", "schov", "a", "schoval", { "hide", "hides", "hid" }, perf = true },
+    { "zlyhať", "zlyh", "a", "zlyhal", { "fail", "fails", "failed" }, perf = true },
+    { "jazdiť", "jazd", "i", "jazdil", { "ride", "rides", "rode" } },
+    { "doraziť", "doraz", "i", "dorazil", { "arrive", "arrives", "arrived" }, perf = true },
+    { "zanechať", "zanech", "a", "zanechal", { "leave", "leaves", "left" }, perf = true },
+    { "zmeškať", "zmešk", "a", "zmeškal", { "miss", "misses", "missed" }, perf = true },
+    { "zoznámiť", "zoznám", "i", "zoznámil", { "meet", "meets", "met" }, perf = true },
+    { "obetovať", "obet", "uje", "obetoval", { "sacrifice", "sacrifices", "sacrificed" } },
+    { "oklamať", { "oklamem", "oklameš", "oklame", "oklameme", "oklamete", "oklamú" }, nil, "oklamal", { "trick", "tricks", "tricked" }, perf = true },
+    { "vykonať", "vykon", "a", "vykonal", { "carry out", "carries out", "carried out" }, perf = true },
+    { "obrátiť", "obrát", "i", "obrátil", { "turn", "turns", "turned" }, perf = true },
+    { "sklamať", { "sklamem", "sklameš", "sklame", "sklameme", "sklamete", "sklamú" }, nil, "sklamal", { "let down", "lets down", "let down" }, perf = true },
+    { "prekvapiť", "prekvap", "i", "prekvapil", { "surprise", "surprises", "surprised" }, perf = true },
+    { "pripojiť", "pripoj", "i", "pripojil", { "connect", "connects", "connected" }, perf = true },
+    { "odpojiť", "odpoj", "i", "odpojil", { "disconnect", "disconnects", "disconnected" }, perf = true },
+    { "odpustiť", "odpust", "i", "odpustil", { "forgive", "forgives", "forgave" }, perf = true, imp = "odpusť" },
+    { "zjesť", { "zjem", "zješ", "zje", "zjeme", "zjete", "zjedia" }, nil, "zjedol", { "eat", "eats", "ate" }, perf = true, pastF = "zjedla", pastPl = "zjedli" },
+    { "založiť", "založ", "i", "založil", { "found", "founds", "founded" }, perf = true },
+    { "záležať", "zálež", "i", "záležal", { "matter", "matters", "mattered" } },
+    { "prekonať", "prekon", "a", "prekonal", { "beat", "beats", "beat" }, perf = true },
+    { "vracať", "vrac", "a", "vracal", { "come back", "comes back", "came back" } },
+    { "vyčistiť", "vyčist", "i", "vyčistil", { "clean", "cleans", "cleaned" }, perf = true },
+    { "čistiť", "čist", "i", "čistil", { "clean", "cleans", "cleaned" } },
+    { "odchádzať", "odcház", "a", "odchádzal", { "leave", "leaves", "left" } },
+    { "plakať", { "plačem", "plačeš", "plače", "plačeme", "plačete", "plačú" }, nil, "plakal", { "cry", "cries", "cried" } },
+    { "porušiť", "poruš", "i", "porušil", { "break", "breaks", "broke" }, perf = true },
+    { "dosiahnuť", { "dosiahnem", "dosiahneš", "dosiahne", "dosiahneme", "dosiahnete", "dosiahnu" }, nil, "dosiahol", { "reach", "reaches", "reached" }, perf = true, pastF = "dosiahla", pastPl = "dosiahli" },
+    { "ignorovať", "ignor", "uje", "ignoroval", { "ignore", "ignores", "ignored" } },
+    { "plávať", "pláv", "a", "plával", { "swim", "swims", "swam" } },
+    { "vystreliť", "vystrel", "i", "vystrelil", { "shoot", "shoots", "shot" }, perf = true },
+    { "poprosiť", "popros", "i", "poprosil", { "ask", "asks", "asked" }, perf = true },
+    { "prosiť", "pros", "i", "prosil", { "ask", "asks", "asked" } },
+    { "trénovať", "trén", "uje", "trénoval", { "train", "trains", "trained" } },
+    { "považovať", "považ", "uje", "považoval", { "consider", "considers", "considered" } },
+    { "odložiť", "odlož", "i", "odložil", { "put off", "puts off", "put off" }, perf = true },
+    { "užívať", "užív", "a", "užíval", { "enjoy", "enjoys", "enjoyed" } },
+    { "užiť", { "užijem", "užiješ", "užije", "užijeme", "užijete", "užijú" }, nil, "užil", { "enjoy", "enjoys", "enjoyed" }, perf = true, imp = "uži" },
+    { "tráviť", "tráv", "i", "trávil", { "spend", "spends", "spent" } },
+    { "stráviť", "stráv", "i", "strávil", { "spend", "spends", "spent" }, perf = true },
+    { "vložiť", "vlož", "i", "vložil", { "put in", "puts in", "put in" }, perf = true },
+    { "opakovať", "opak", "uje", "opakoval", { "repeat", "repeats", "repeated" } },
+    { "zvyknúť", { "zvyknem", "zvykneš", "zvykne", "zvykneme", "zvyknete", "zvyknú" }, nil, "zvykol", { "get used to", "gets used to", "got used to" }, perf = true, pastF = "zvykla", pastPl = "zvykli" },
+    { "viesť", { "vediem", "vedieš", "vedie", "vedieme", "vediete", "vedú" }, nil, "viedol", { "lead", "leads", "led" }, pastF = "viedla", pastPl = "viedli" },
+    { "ponúknuť", { "ponúknem", "ponúkneš", "ponúkne", "ponúkneme", "ponúknete", "ponúknu" }, nil, "ponúkol", { "offer", "offers", "offered" }, perf = true, pastF = "ponúkla", pastPl = "ponúkli" },
+    { "odovzdať", "odovzd", "a", "odovzdal", { "hand in", "hands in", "handed in" }, perf = true },
+    { "odmietnuť", { "odmietnem", "odmietneš", "odmietne", "odmietneme", "odmietnete", "odmietnu" }, nil, "odmietol", { "refuse", "refuses", "refused" }, perf = true, pastF = "odmietla", pastPl = "odmietli" },
+    { "dotknúť", { "dotknem", "dotkneš", "dotkne", "dotkneme", "dotknete", "dotknú" }, nil, "dotkol", { "touch", "touches", "touched" }, perf = true, pastF = "dotkla", pastPl = "dotkli" },
+    { "zbaliť", "zbal", "i", "zbalil", { "pack", "packs", "packed" }, perf = true },
+    { "overiť", "over", "i", "overil", { "check", "checks", "checked" }, perf = true },
+    { "rozlúčiť", "rozlúč", "i", "rozlúčil", { "say goodbye", "says goodbye", "said goodbye" }, perf = true },
+    { "vynechať", "vynech", "a", "vynechal", { "skip", "skips", "skipped" }, perf = true },
+    { "naháňať", "naháň", "a", "naháňal", { "chase", "chases", "chased" } },
+    { "zbadať", "zbad", "a", "zbadal", { "spot", "spots", "spotted" }, perf = true },
+    { "vymazať", { "vymažem", "vymažeš", "vymaže", "vymažeme", "vymažete", "vymažú" }, nil, "vymazal", { "delete", "deletes", "deleted" }, perf = true },
+    { "zbierať", "zbier", "a", "zbieral", { "collect", "collects", "collected" } },
+    { "nazbierať", "nazbier", "a", "nazbieral", { "gather", "gathers", "gathered" }, perf = true },
+    { "pozbierať", "pozbier", "a", "pozbieral", { "collect", "collects", "collected" }, perf = true },
+    { "rybáriť", "rybár", "i", "rybáril", { "fish", "fishes", "fished" } },
+    { "chytiť", "chyt", "i", "chytil", { "catch", "catches", "caught" }, perf = true },
+    { "prihlásiť", "prihlás", "i", "prihlásil", { "log in", "logs in", "logged in" }, perf = true },
+    { "odhlásiť", "odhlás", "i", "odhlásil", { "log out", "logs out", "logged out" }, perf = true },
+    { "zachrániť", "zachrán", "i", "zachránil", { "save", "saves", "saved" }, perf = true },
+    { "poraziť", "poraz", "i", "porazil", { "defeat", "defeats", "defeated" }, perf = true },
+    { "vyrobiť", "vyrob", "i", "vyrobil", { "make", "makes", "made" }, perf = true },
+    { "craftiť", "craft", "i", "craftil", { "craft", "crafts", "crafted" } },
+    { "lootnúť", { "lootnem", "lootneš", "lootne", "lootneme", "lootnete", "lootnú" }, nil, "lootol", { "loot", "loots", "looted" }, perf = true, pastF = "lootla", pastPl = "lootli" },
+    { "lootovať", "loot", "uje", "lootoval", { "loot", "loots", "looted" } },
+    { "prejsť", { "prejdem", "prejdeš", "prejde", "prejdeme", "prejdete", "prejdú" }, nil, "prešiel", { "go through", "goes through", "went through" }, perf = true, pastF = "prešla", pastPl = "prešli" },
+    { "vrátiť", "vrát", "i", "vrátil", { "return", "returns", "returned" }, perf = true },
+    { "učiť", "uč", "i", "učil", { "teach", "teaches", "taught" } },
+    { "naučiť", "nauč", "i", "naučil", { "teach", "teaches", "taught" }, perf = true },
+    { "stratiť", "strat", "i", "stratil", { "lose", "loses", "lost" }, perf = true },
+    { "obliecť", { "oblečiem", "oblečieš", "oblečie", "oblečieme", "oblečiete", "oblečú" }, nil, "obliekol", { "put on", "puts on", "put on" }, perf = true, pastF = "obliekla", pastPl = "obliekli" },
+    { "vyskúšať", "vyskúš", "a", "vyskúšal", { "try", "tries", "tried" }, perf = true },
+    { "skúšať", "skúš", "a", "skúšal", { "try", "tries", "tried" } },
+    { "vylepšiť", "vylepš", "i", "vylepšil", { "upgrade", "upgrades", "upgraded" }, perf = true },
+    { "opraviť", "oprav", "i", "opravil", { "repair", "repairs", "repaired" }, perf = true },
+    { "vymeniť", "vymen", "i", "vymenil", { "swap", "swaps", "swapped" }, perf = true },
+    { "pustiť", "pust", "i", "pustil", { "let go", "lets go", "let go" }, perf = true },
+    { "utiecť", { "utečiem", "utečieš", "utečie", "utečieme", "utečiete", "utečú" }, nil, "utiekol", { "run away", "runs away", "ran away" }, perf = true, pastF = "utiekla", pastPl = "utiekli" },
+    { "zastaviť", "zastav", "i", "zastavil", { "stop", "stops", "stopped" }, perf = true },
+    { "spadnúť", { "spadnem", "spadneš", "spadne", "spadneme", "spadnete", "spadnú" }, nil, "spadol", { "fall", "falls", "fell" }, perf = true, pastF = "spadla", pastPl = "spadli" },
+    { "zaspať", { "zaspím", "zaspíš", "zaspí", "zaspíme", "zaspíte", "zaspia" }, nil, "zaspal", { "fall asleep", "falls asleep", "fell asleep" }, perf = true },
+    { "kúpiť", "kúp", "i", "kúpil", { "buy", "buys", "bought" }, perf = true, imp = "kúp" },
+    { "predávať", "predáv", "a", "predával", { "sell", "sells", "sold" } },
+    { "kupovať", "kup", "uje", "kupoval", { "buy", "buys", "bought" } },
+    { "pomyslieť", { "pomyslím", "pomyslíš", "pomyslí", "pomyslíme", "pomyslíte", "pomyslia" }, nil, "pomyslel", { "think", "thinks", "thought" }, perf = true },
+    { "myslieť", { "myslím", "myslíš", "myslí", "myslíme", "myslíte", "myslia" }, nil, "myslel", { "think", "thinks", "thought" } },
+    -- 0.9.0: game loanwords (tools/extra/mkloan.py; not in Wiktionary)
+    { "chcípnuť", { "chcípnem", "chcípneš", "chcípne", "chcípneme", "chcípnete", "chcípnu" }, nil, "chcípol", {"croak","croaks","croaked"}, perf = true, pastF = "chcípla", pastPl = "chcípli", imp = "chcípni" },
+    { "healnúť", { "healnem", "healneš", "healne", "healneme", "healnete", "healnú" }, nil, "healol", {"heal","heals","healed"}, perf = true, pastF = "healla", pastPl = "healli", imp = "healni" },
+    { "buffnúť", { "buffnem", "buffneš", "buffne", "buffneme", "buffnete", "buffnú" }, nil, "buffol", {"buff","buffs","buffed"}, perf = true, pastF = "buffla", pastPl = "buffli", imp = "buffni" },
+    { "rollnúť", { "rollnem", "rollneš", "rollne", "rollneme", "rollnete", "rollnú" }, nil, "rollol", {"roll","rolls","rolled"}, perf = true, pastF = "rollla", pastPl = "rollli", imp = "rollni" },
+    { "dispelnúť", { "dispelnem", "dispelneš", "dispelne", "dispelneme", "dispelnete", "dispelnú" }, nil, "dispelol", {"dispel","dispels","dispeled"}, perf = true, pastF = "dispella", pastPl = "dispelli", imp = "dispelni" },
+    { "dispellnúť", { "dispellnem", "dispellneš", "dispellne", "dispellneme", "dispellnete", "dispellnú" }, nil, "dispellol", {"dispel","dispels","dispeled"}, perf = true, pastF = "dispellla", pastPl = "dispellli", imp = "dispellni" },
+    { "invnúť", { "invnem", "invneš", "invne", "invneme", "invnete", "invnú" }, nil, "invol", {"invite","invites","invited"}, perf = true, pastF = "invla", pastPl = "invli", imp = "invni" },
+    { "invitnúť", { "invitnem", "invitneš", "invitne", "invitneme", "invitnete", "invitnú" }, nil, "invitol", {"invite","invites","invited"}, perf = true, pastF = "invitla", pastPl = "invitli", imp = "invitni" },
+    { "resnúť", { "resnem", "resneš", "resne", "resneme", "resnete", "resnú" }, nil, "resol", {"res","reses","resed"}, perf = true, pastF = "resla", pastPl = "resli", imp = "resni" },
+    { "ressnúť", { "ressnem", "ressneš", "ressne", "ressneme", "ressnete", "ressnú" }, nil, "ressol", {"res","reses","resed"}, perf = true, pastF = "ressla", pastPl = "ressli", imp = "ressni" },
+    { "summnúť", { "summnem", "summneš", "summne", "summneme", "summnete", "summnú" }, nil, "summol", {"summon","summons","summoned"}, perf = true, pastF = "summla", pastPl = "summli", imp = "summni" },
+    { "sumnúť", { "sumnem", "sumneš", "sumne", "sumneme", "sumnete", "sumnú" }, nil, "sumol", {"summon","summons","summoned"}, perf = true, pastF = "sumla", pastPl = "sumli", imp = "sumni" },
+    { "portnúť", { "portnem", "portneš", "portne", "portneme", "portnete", "portnú" }, nil, "portol", {"port","ports","ported"}, perf = true, pastF = "portla", pastPl = "portli", imp = "portni" },
+    { "tradnúť", { "tradnem", "tradneš", "tradne", "tradneme", "tradnete", "tradnú" }, nil, "tradol", {"trade","trades","traded"}, perf = true, pastF = "tradla", pastPl = "tradli", imp = "tradni" },
+    { "tauntnúť", { "tauntnem", "tauntneš", "tauntne", "tauntneme", "tauntnete", "tauntnú" }, nil, "tauntol", {"taunt","taunts","taunted"}, perf = true, pastF = "tauntla", pastPl = "tauntli", imp = "tauntni" },
+    { "relognúť", { "relognem", "relogneš", "relogne", "relogneme", "relognete", "relognú" }, nil, "relogol", {"relog","relogs","reloged"}, perf = true, pastF = "relogla", pastPl = "relogli", imp = "relogni" },
+    { "critnúť", { "critnem", "critneš", "critne", "critneme", "critnete", "critnú" }, nil, "critol", {"crit","crits","critted"}, perf = true, pastF = "critla", pastPl = "critli", imp = "critni" },
+    { "oneshotnúť", { "oneshotnem", "oneshotneš", "oneshotne", "oneshotneme", "oneshotnete", "oneshotnú" }, nil, "oneshotol", {"one-shot","one-shots","one-shoted"}, perf = true, pastF = "oneshotla", pastPl = "oneshotli", imp = "oneshotni" },
+    { "wipnúť", { "wipnem", "wipneš", "wipne", "wipneme", "wipnete", "wipnú" }, nil, "wipol", {"wipe","wipes","wiped"}, perf = true, pastF = "wipla", pastPl = "wipli", imp = "wipni" },
+    { "drinknúť", { "drinknem", "drinkneš", "drinkne", "drinkneme", "drinknete", "drinknú" }, nil, "drinkol", {"drink","drinks","drank"}, perf = true, pastF = "drinkla", pastPl = "drinkli", imp = "drinkni" },
+    { "rebuffnúť", { "rebuffnem", "rebuffneš", "rebuffne", "rebuffneme", "rebuffnete", "rebuffnú" }, nil, "rebuffol", {"rebuff","rebuffs","rebuffed"}, perf = true, pastF = "rebuffla", pastPl = "rebuffli", imp = "rebuffni" },
+    { "tanknúť", { "tanknem", "tankneš", "tankne", "tankneme", "tanknete", "tanknú" }, nil, "tankol", {"tank","tanks","tanked"}, perf = true, pastF = "tankla", pastPl = "tankli", imp = "tankni" },
+    { "kicknúť", { "kicknem", "kickneš", "kickne", "kickneme", "kicknete", "kicknú" }, nil, "kickol", {"kick","kicks","kicked"}, perf = true, pastF = "kickla", pastPl = "kickli", imp = "kickni" },
+    { "stunnúť", { "stunnem", "stunneš", "stunne", "stunneme", "stunnete", "stunnú" }, nil, "stunol", {"stun","stuns","stunned"}, perf = true, pastF = "stunla", pastPl = "stunli", imp = "stunni" },
+    { "fearnúť", { "fearnem", "fearneš", "fearne", "fearneme", "fearnete", "fearnú" }, nil, "fearol", {"fear","fears","feared"}, perf = true, pastF = "fearla", pastPl = "fearli", imp = "fearni" },
+    { "sheepnúť", { "sheepnem", "sheepneš", "sheepne", "sheepneme", "sheepnete", "sheepnú" }, nil, "sheepol", {"sheep","sheeps","sheeped"}, perf = true, pastF = "sheepla", pastPl = "sheepli", imp = "sheepni" },
+    { "dcnúť", { "dcnem", "dcneš", "dcne", "dcneme", "dcnete", "dcnú" }, nil, "dcol", {"disconnect","disconnects","disconnected"}, perf = true, pastF = "dcla", pastPl = "dcli", imp = "dcni" },
+    { "lagovať", { "lagujem", "laguješ", "laguje", "lagujeme", "lagujete", "lagujú" }, nil, "lagoval", {"lag","lags","lagged"}, pastF = "lagovala", pastPl = "lagovali", imp = "laguj" },
+    { "grindovať", { "grindujem", "grinduješ", "grinduje", "grindujeme", "grindujete", "grindujú" }, nil, "grindoval", {"grind","grinds","grinded"}, pastF = "grindovala", pastPl = "grindovali", imp = "grinduj" },
+    { "kitovať", { "kitujem", "kituješ", "kituje", "kitujeme", "kitujete", "kitujú" }, nil, "kitoval", {"kite","kites","kited"}, pastF = "kitovala", pastPl = "kitovali", imp = "kituj" },
+    { "tradovať", { "tradujem", "traduješ", "traduje", "tradujeme", "tradujete", "tradujú" }, nil, "tradoval", {"trade","trades","traded"}, pastF = "tradovala", pastPl = "tradovali", imp = "traduj" },
+    { "invitovať", { "invitujem", "invituješ", "invituje", "invitujeme", "invitujete", "invitujú" }, nil, "invitoval", {"invite","invites","invited"}, pastF = "invitovala", pastPl = "invitovali", imp = "invituj" },
+    { "resovať", { "resujem", "resuješ", "resuje", "resujeme", "resujete", "resujú" }, nil, "resoval", {"res","reses","resed"}, pastF = "resovala", pastPl = "resovali", imp = "resuj" },
+    { "dispelovať", { "dispelujem", "dispeluješ", "dispeluje", "dispelujeme", "dispelujete", "dispelujú" }, nil, "dispeloval", {"dispel","dispels","dispeled"}, pastF = "dispelovala", pastPl = "dispelovali", imp = "dispeluj" },
+    { "tauntovať", { "tauntujem", "tauntuješ", "tauntuje", "tauntujeme", "tauntujete", "tauntujú" }, nil, "tauntoval", {"taunt","taunts","taunted"}, pastF = "tauntovala", pastPl = "tauntovali", imp = "tauntuj" },
+    { "wipovať", { "wipujem", "wipuješ", "wipuje", "wipujeme", "wipujete", "wipujú" }, nil, "wipoval", {"wipe","wipes","wiped"}, pastF = "wipovala", pastPl = "wipovali", imp = "wipuj" },
+    { "stunovať", { "stunujem", "stunuješ", "stunuje", "stunujeme", "stunujete", "stunujú" }, nil, "stunoval", {"stun","stuns","stunned"}, pastF = "stunovala", pastPl = "stunovali", imp = "stunuj" },
+    { "relogovať", { "relogujem", "reloguješ", "reloguje", "relogujeme", "relogujete", "relogujú" }, nil, "relogoval", {"relog","relogs","reloged"}, pastF = "relogovala", pastPl = "relogovali", imp = "reloguj" },
+    { "grindiť", { "grindím", "grindíš", "grindí", "grindíme", "grindíte", "grindia" }, nil, "grindil", {"grind","grinds","grinded"}, pastF = "grindila", pastPl = "grindili", imp = "grind" },
+    { "questiť", { "questím", "questíš", "questí", "questíme", "questíte", "questia" }, nil, "questil", {"quest","quests","quested"}, pastF = "questila", pastPl = "questili", imp = "quest" },
+    { "leveliť", { "levelím", "levelíš", "levelí", "levelíme", "levelíte", "levelia" }, nil, "levelil", {"level","levels","leveled"}, pastF = "levelila", pastPl = "levelili", imp = "level" },
+    { "lvliť", { "lvlím", "lvlíš", "lvlí", "lvlíme", "lvlíte", "lvlia" }, nil, "lvlil", {"level","levels","leveled"}, pastF = "lvlila", pastPl = "lvlili", imp = "lvl" },
 }
 
 local ENDINGS = {
     a   = { "ám", "áš", "á", "áme", "áte", "ajú" },
     i   = { "ím", "íš", "í", "íme", "íte", "ia" },
     uje = { "ujem", "uješ", "uje", "ujeme", "ujete", "ujú" },
+    nu  = { "nem", "neš", "ne", "neme", "nete", "nú" },      -- zmiz -> zmiznem
 }
 
 -- English for the six persons
@@ -178,6 +410,7 @@ end
 
 -- Turns a list of verbs (format above) into forms. Also used by
 -- Data_skWiki.lua for the verbs taken from Wiktionary.
+ChatTranslator.pastImpf = ChatTranslator.pastImpf or {}
 local function expandVerbs(V, out, info)
 -- info: what kind of verb form a single word is: 1..6 = person
 -- (1 = I, 3 = he/she/it, 6 = they), "inf", "past", "imp"
@@ -200,10 +433,26 @@ for n = 1, table.getn(V) do
     local skip = v.skip or {}
     local pos, neg = presentEN(en, v.perf, false), presentEN(en, v.perf, true)
     for i = 1, 6 do
-        if not skip[forms[i]] then
+        if forms and not skip[forms[i]] then    -- forms = false: past only (niesť)
             put(forms[i], pos[i], i)
             put("ne" .. forms[i], neg[i], i)
         end
+    end
+    -- Czech spoken forms: "píšu" for "píši", "píšou" for "píší" (a Slovak
+    -- "I" form always ends in -m, so only Czech lists reach this)
+    if type(forms) == "table" and string.find(forms[1], "i$") and not string.find(forms[1], "m$") then
+        local f1 = string.sub(forms[1], 1, -2) .. "u"
+        put(f1, pos[1], 1); put("ne" .. f1, neg[1], 1)
+        if string.sub(forms[6], -2) == "\195\173" then        -- í
+            local f6 = string.sub(forms[6], 1, -3) .. "ou"
+            put(f6, pos[6], 6); put("ne" .. f6, neg[6], 6)
+        end
+    end
+    -- 0.8.5: past forms of an imperfective verb ("robil" was doing all day)
+    if not v.perf and not v.aspectUnknown and past then
+        local A = ChatTranslator.pastImpf
+        local pf0, pp0 = v.pastF or (past .. "a"), v.pastPl or (past .. "i")
+        for _, f in ipairs({ past, pf0, pp0 }) do A[ChatTranslator.lower(ChatTranslator.stripAccents(f))] = en[1] end
     end
     put(inf, en[1], "inf")
     -- past
@@ -211,6 +460,11 @@ for n = 1, table.getn(V) do
     local ep = en[3]
     put(past, ep, "past"); put(pf, ep, "past"); put(pp, ep, "past")
     put("ne" .. past, "didn't " .. en[1], "past"); put("ne" .. pf, "didn't " .. en[1], "past")
+    -- 0.8.6: neuter past (stalo sa, išlo to, Czech bylo, šlo)
+    if string.sub(pf, -1) == "a" then
+        local pn = string.sub(pf, 1, -2) .. "o"
+        put(pn, ep, "past"); put("ne" .. pn, "didn't " .. en[1], "past")
+    end
     put("ne" .. pp, "didn't " .. en[1], "past")
     put(past .. " som", "i " .. ep); put(pf .. " som", "i " .. ep); put("som " .. past, "i " .. ep); put("som " .. pf, "i " .. ep)
     put(past .. " si", "you " .. ep); put(pf .. " si", "you " .. ep); put("si " .. past, "you " .. ep); put("si " .. pf, "you " .. ep)
@@ -226,6 +480,23 @@ for n = 1, table.getn(V) do
     -- imperative
     local imp = v.imp
     if not imp and cls == "uje" then imp = pres .. "uj" end -- pullovať -> pulluj
+    -- -iť verbs: čistiť -> čisť / čisti, robiť -> rob (t d n l soften)
+    local imp2
+    if not imp and cls == "i" and type(pres) == "string" then
+        local soft = { t = "ť", d = "ď", n = "ň", l = "ľ" }
+        local last = string.sub(pres, -1)
+        imp = soft[last] and (string.sub(pres, 1, -2) .. soft[last]) or pres
+        -- two consonants at the end: also -i (čisti, čistime, čistite)
+        if string.find(pres, "[bcdfghjklmnpqrstvwxz][bcdfghjklmnpqrstvwxz]$")
+           and not string.find(pres, "[aeiouy]$") then
+            imp2 = pres .. "i"
+        end
+    end
+    if imp2 then
+        put(imp2, en[1], "imp"); put(imp2 .. "te", en[1], "imp"); put(imp2 .. "me", "let's " .. en[1], "imp")
+        -- (čistite / čistime: the same as čistíte / čistíme without accents)
+        put("ne" .. imp2, "don't " .. en[1], "imp")
+    end
     if imp then
         put(imp, en[1], "imp"); put(imp .. "te", en[1], "imp"); put(imp .. "me", "let's " .. en[1], "imp")
         put("ne" .. imp, "don't " .. en[1], "imp"); put("ne" .. imp .. "te", "don't " .. en[1], "imp")
