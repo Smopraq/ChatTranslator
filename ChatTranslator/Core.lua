@@ -2527,6 +2527,17 @@ local function reorder(pair, toks)
                 local swap = pair.clitics[a.key]
                 if not swap and pair.subjectClitics and pair.subjectClitics[a.key] then
                     swap = kind ~= 3
+                    -- 0.8.29: "to bude dobré" = it will be good ("to budem
+                    -- robiť" = I'll do it)
+                    local f = toks[i + 2]
+                    if (b.key == "bude" or b.key == "nebude") and not (f and INF(pair, f)
+                        and not strfind(" trvat stacit fungovat stat vyzerat vypadat bolet boliet ", " " .. f.key .. " ", 1, true)) then swap = false end
+                    -- "kamarát to chce kúpiť" = a friend wants to buy it: the
+                    -- subject is named, so "to" is the object
+                    local s0 = toks[i - 1]
+                    if kind == 3 and s0 and b.key ~= "je" and b.key ~= "nie je" and b.key ~= "neni" and b.key ~= "bude" and b.key ~= "nebude" and pair.lemmas
+                       and not VK(pair, s0) and (isPlaceholder(s0.key) or strfind(" on ona nikto nikdo niekto nekdo kazdy ludi lidi ludia lidia hracov hracu ", " " .. s0.key .. " ", 1, true)
+                       or pair.lemmas.sk.anim[s0.key] or pair.lemmas.cs.anim[s0.key]) then swap = true end
                 end
                 -- keep word order that is already a known phrase ("daj mi vedieť")
                 if swap then
@@ -2704,6 +2715,7 @@ local function fixQuestion(q)
         if x then return sp .. "what does " .. x .. " mean" end
     end
     -- 0.8.6: "ako sa to volá" = "how is it called?"
+    if pre ~= "" and pre ~= "who " and strfind(q, "^it will ") then return sp .. pre .. "will it " .. strsub(q, 9) end
     if pre ~= "" and strfind(q, "^it is ") then return sp .. pre .. "is it " .. strsub(q, 7) end
     local _, _, prs, ptail = strfind(q, "^(%a+)'re (%a+ing.*)$")
     if prs == "you" or prs == "we" or prs == "they" then return sp .. pre .. "are " .. prs .. " " .. ptail end
@@ -2839,7 +2851,7 @@ do
         "carry=carrying chase=chasing ride=riding fly=flying listen=listening study=studying send=sending " ..
         "invite=inviting teach=teaching repair=repairing fix=fixing wash=washing buff=buffing summon=summoning " ..
         "swim=swimming walk=walking hunt=hunting mine=mining skin=skinning dance=dancing shoot=shooting " ..
-        "drive=driving chat=chatting stream=streaming record=recording upgrade=upgrading call=calling lag=lagging kite=kiting"
+        "drive=driving chat=chatting stream=streaming record=recording upgrade=upgrading call=calling lag=lagging kite=kiting bake=baking"
     for b, g in gfind(list, "(%a+)=(%a+)") do PROG[b] = g end
     PROG["look for"] = "looking for"
     for b in pairs(PROG) do PROG3[en3(b)] = b end
@@ -3517,6 +3529,272 @@ function CT.markWordTalk(pair, toks)
     end
 end
 
+-- 0.8.29: a noun followed by a noun in the genitive needs "of": "konec
+-- světa" = the end of the world, "väčšina hráčov" = most of the players.
+-- Only after these words, where the next noun can hardly be anything else.
+local OF_HEAD = {}
+-- English of a token, also from the word lists that are only looked at last
+local function anyEnglish(pair, t)
+    local e = tokEnglish(pair, t)
+    if e == nil and pair.czLine and pair.fallbackCz then e = pair.fallbackCz[t.key] end
+    if e == nil and pair.fallback then e = pair.fallback[t.key] end
+    if e == nil and pair.fallbackCz then e = pair.fallbackCz[t.key] end
+    return e
+end
+local function anyInf(pair, t)
+    return INF(pair, t) or (pair.fallbackInf and pair.fallbackInf[t.key]) or (pair.fallbackCzInf and pair.fallbackCzInf[t.key])
+end
+for en, list in pairs({
+    ["the end of"] = "konec koniec konca konce konci koncu", ["the beginning of"] = "zaciatok zaciatku zacatek zacatku",
+    ["the meaning of"] = "zmysel smysl", ["the middle of"] = "stred stredu", ["the king of"] = "kral",
+    ["the price of"] = "cena cenu", ["the name of"] = "meno jmeno nazov nazev", ["most of"] = "vacsina vacsinu vetsina vetsinu",
+    ["part of"] = "cast", ["a piece of"] = "kus kousek kusok", ["the rest of"] = "zvysok zbytek", ["a waste of"] = "strata ztrata",
+    ["the question of"] = "otazka otazku", ["a lack of"] = "nedostatok nedostatek", ["the number of"] = "pocet" }) do
+    for w in gfind(list, "%S+") do OF_HEAD[w] = en end
+end
+-- what stands after these is one certain thing: the end of the road
+local OF_THE = { ["the end of"] = true, ["the beginning of"] = true, ["the middle of"] = true, ["the king of"] = true,
+    ["the name of"] = true, ["the rest of"] = true }
+function CT.markOf(pair, toks)
+    local L = pair.lemmas
+    local A, B = L.sk, L.cs
+    if pair.czLine then A, B = B, A end
+    local function genitive(u)
+        local k = u and u.key
+        if not k or VK(pair, u) or INF(pair, u) or isPlaceholder(k) or isNumber(k) or NOUN_CTX[k] or pair.clitics[k] then return false end
+        -- the dictionary form is a new subject or object, not "of"
+        if A.n[k] then return false end
+        if k == "penez" or k == "penazi" or k == "peniazi" then return type(anyEnglish(pair, u)) == "string" end
+        if nounOf(A, k) or nounOf(B, k) then return type(anyEnglish(pair, u)) == "string" end
+        -- hry, zlata, života: endings nounOf does not try
+        local _, _, st, e = strfind(k, "^(..+)([aeiyu])$")
+        if not st then return false end
+        for _, D in ipairs({ A, B }) do
+            if (e == "a" and (D.n[st] or D.n[st .. "o"])) or (e ~= "a" and (D.n[st] or D.n[st .. "a"])) then
+                return type(anyEnglish(pair, u)) == "string"
+            end
+        end
+        return false
+    end
+    -- "cesty", "hry", "mesta": of one road; "of roads" has other endings
+    -- (ciest, hráčov, ľudí)
+    local function single(u)
+        local g = anyEnglish(pair, u)
+        if strfind(u.key, "[aeyu]$") and strfind(g, "[^s]s$") and CT.enPlural(strsub(g, 1, -2)) == g then return strsub(g, 1, -2) end
+        return g
+    end
+    for i = 1, tgetn(toks) - 1 do
+        local h = OF_HEAD[toks[i].key]
+        local nx = toks[i + 1]
+        if h and not pair.phrases[toks[i].key .. " " .. nx.key]
+           and not (toks[i - 1] and pair.phrases[toks[i - 1].key .. " " .. toks[i].key .. " " .. nx.key]) then
+            local ok = genitive(nx)
+            if not ok and toks[i + 2] and (strfind(nx.key, "[ey]ho$") or strfind(nx.key, "ej$") or strfind(nx.key, "[yi]ch$"))
+               and tokEnglish(pair, nx) and (adjOnly(A, nx.key) or adjOnly(B, nx.key)) then ok = genitive(toks[i + 2]) end
+            if ok then
+                local p0 = toks[i - 1]
+                -- "tvoja otázka", "základní otázka": no second article
+                if p0 and (NOUN_CTX[p0.key] and strfind(p0.key, "^[mts]v?oj") or adjOnly(A, p0.key) or adjOnly(B, p0.key)) then
+                    h = strgsub(strgsub(h, "^the ", ""), "^a ", "")
+                end
+                toks[i].ofKey = toks[i].key
+                setKey(pair, toks[i], h)
+                local base = OF_HEAD[toks[i].ofKey]
+                local many = base == "most of" or base == "the number of"
+                local g = single(nx)
+                if base == "most of" and g == "people" then
+                    setKey(pair, toks[i], "most")                 -- most people
+                elseif (many and base == "most of") or OF_THE[base] then
+                    if not strfind(g, "^the ") and not strfind(g, "^%u") and g ~= "life" and g ~= "people" then g = "the " .. g end
+                end
+                setKey(pair, nx, g)
+                -- "na konci" = at the end
+                if p0 and p0.key == "na" and (base == "the end of" or base == "the beginning of") then setKey(pair, p0, "at") end
+            end
+        end
+    end
+end
+
+-- 0.8.29: "bude se muset psát" = it will have to be written: nobody is
+-- named, so what is done to a thing is passive. Only for verbs done to things
+-- ("bude se muset učit" = he'll have to study stays).
+local IMP_DO = keySet("write do make fix repair change solve buy sell pay finish clean cook open close translate find check "
+    .. "update add remove explain test kill farm restore build rewrite edit improve repeat postpone cancel move collect split")
+local IMP_AUX = { bude = "will have to be", nebude = "won't have to be", muselo = "had to be", musela = "had to be", musel = "had to be",
+    nemuselo = "didn't have to be" }
+local IMP_ONE = { bude = "will be", nebude = "won't be" }
+function CT.markImpersonal(pair, toks)
+    local i = 1
+    while i <= tgetn(toks) do
+        local t = toks[i]
+        local fin = IMP_AUX[t.key]
+        if fin then
+            local j, refl, it, must = i + 1, nil, nil, nil
+            local pv = toks[i - 1]
+            if pv and (pv.key == "sa" or pv.key == "se") then refl = pv end
+            while toks[j] and j <= i + 4 do
+                local u = toks[j]
+                if u.key == "sa" or u.key == "se" then refl = u
+                elseif u.key == "to" then it = u
+                elseif u.key == "muset" or u.key == "musiet" then must = u
+                else break end
+                j = j + 1
+            end
+            local v = toks[j]
+            local e = v and anyInf(pair, v) and anyEnglish(pair, v)
+            e = type(e) == "string" and strgsub(e, "^to ", "")
+            local be = fin
+            if not must and strfind(t.key, "bude$") then be = IMP_ONE[t.key] end
+            if refl and e and IMP_DO[e] then
+                local s = i - 1
+                if refl == pv then s = i - 2 end
+                local sj = toks[s]
+                -- the thing itself stands before it: "zbraň se bude muset opravit"
+                local own = sj and (sj.key == "to" or (tokEnglish(pair, sj) and (pair.lemmas.sk.n[sj.key] or pair.lemmas.cs.n[sj.key])))
+                -- a thing after it is the subject too: "bude sa opravovať most"
+                local af = toks[j + 1]
+                -- "koupit nový meč": the adjective goes along
+                local af2 = toks[j + 2]
+                local two = af and af2 and (adjOnly(pair.lemmas.sk, af.key) or adjOnly(pair.lemmas.cs, af.key))
+                    and (pair.lemmas.sk.n[af2.key] or pair.lemmas.cs.n[af2.key]) and not VK(pair, af2)
+                local late = two and not own and not it and af or not own and not it and af and (pair.lemmas.sk.n[af.key] or pair.lemmas.cs.n[af.key])
+                    and not VK(pair, af) and not (af.key == "to") and af
+                if sj and sj.key == "to" then setKey(pair, sj, "it") end
+                local out = be .. " " .. (PP_IRR[e] or enPast(e))
+                if not own and not late then out = "it " .. out end
+                for m = i, j - 1 do setKey(pair, toks[m], "") end
+                setKey(pair, refl, "")
+                setKey(pair, v, out)
+                if late then
+                    if tokEnglish(pair, af) == nil then setKey(pair, af, pair.lemmas.sk.n[af.key] or pair.lemmas.cs.n[af.key]) end
+                    tremove(toks, j + 1); tinsert(toks, j, af)
+                    if two then tremove(toks, j + 2); tinsert(toks, j + 1, af2) end
+                end
+                -- "písať jednoduchšie": how, not what kind
+                local how = toks[j + 1]
+                if how and how.key == "jednoduchsie" then setKey(pair, how, "more simply") end
+                i = j
+            end
+        elseif INF(pair, t) and toks[i + 1] and toks[i + 1].key == "jednoduchsie" then
+            setKey(pair, toks[i + 1], "more simply")
+        end
+        -- "to nebude lehké" = it won't be easy
+        if t.key == "nebude" then
+            local inf = false
+            for m = i + 1, (i + 4 <= tgetn(toks) and i + 4 or tgetn(toks)) do
+                if CLAUSE_W[toks[m].key] then break end
+                if anyInf(pair, toks[m]) then inf = true end
+            end
+            if not inf and toks[i + 1] and not pair.phrases["nebude " .. toks[i + 1].key] then setKey(pair, t, "won't be") end
+        end
+        -- "chce to cvik / čas / víc lidí" = it takes practice / time / more people
+        if t.key == "chce" and toks[i + 1] and toks[i + 1].key == "to" and toks[i + 2]
+           and not (toks[i - 1] and (toks[i - 1].key == "on" or toks[i - 1].key == "ona" or isPlaceholder(toks[i - 1].key))) then
+            local u = toks[i + 2]
+            local v = tokEnglish(pair, u)
+            local L = pair.lemmas
+            if QUANT[u.key] or strfind(" viac vic vice trochu trosku ", " " .. u.key .. " ", 1, true) or ((L.sk.n[u.key] or L.cs.n[u.key]) and not L.sk.anim[u.key] and not L.cs.anim[u.key]
+               and not VK(pair, u) and not INF(pair, u)) then
+                setKey(pair, t, "it takes"); setKey(pair, toks[i + 1], "")
+                if v == nil then setKey(pair, u, L.cs.n[u.key] or L.sk.n[u.key]) end
+            end
+        end
+        i = i + 1
+    end
+end
+
+-- 0.8.29: words English puts elsewhere.
+local ON_PRON = keySet("to toho teba tebe mna mne me neho nej nu ni nas vas nich ne")
+function CT.markOrder(pair, toks)
+    local L = pair.lemmas
+    local n = tgetn(toks)
+    local function noun(u) return u and not VK(pair, u) and (L.sk.n[u.key] or L.cs.n[u.key]) end
+    -- "má postava umřela", "má téměř každá věta začíná": Czech "má" = my
+    -- when the clause has its verb elsewhere
+    for i = 1, n - 1 do
+        if toks[i].key == "ma" and (pair.czLine or strsub(toks[i].orig or "", -2) == "\195\161") and (i == 1 or CLAUSE_W[toks[i - 1].key]) then
+            local j = i + 1
+            if strfind(" temer skoro ", " " .. toks[j].key .. " ", 1, true) and toks[j + 1] then j = j + 1 end
+            local every = (toks[j].key == "kazda") and toks[j]
+            if every and toks[j + 1] then j = j + 1 end
+            local u = toks[j]
+            if noun(u) and strfind(u.key, "a$") and (every or j == i + 1) then
+                local verb, past_clause = false, false
+                for m = j + 1, n do
+                    local k = VK(pair, toks[m])
+                    if CLAUSE_W[toks[m].key] then past_clause = true end
+                    if (k == 3 and (every or not past_clause)) or (k == "past" and not past_clause) or (toks[m].key == "je" and not past_clause) then verb = true end
+                end
+                if verb then
+                    local e = anyEnglish(pair, u)
+                    if type(e) == "string" then
+                        if every then
+                            setKey(pair, toks[i], ""); setKey(pair, every, "every"); setKey(pair, u, e .. " of mine")
+                        else
+                            if e == "woman" then e = "wife" end
+                            setKey(pair, toks[i], "my"); setKey(pair, u, e) end
+                    end
+                end
+            end
+        end
+    end
+    -- "má dobrý meč" = has a good sword: "ma" (me) never starts a clause; it
+    -- stands before a verb ("ma zabil")
+    for i = 1, n - 1 do
+        local nx = toks[i + 1]
+        -- "Marek má dobrý meč": no other verb in the clause
+        local bare = true
+        for m = i - 1, 1, -1 do
+            if CLAUSE_W[toks[m].key] then break end
+            if VK(pair, toks[m]) or toks[m].key == "je" or toks[m].key == "som" or toks[m].key == "si" or toks[m].key == "na" then bare = false end
+        end
+        if i > 1 and pair.phrases[toks[i - 1].key .. " ma"] then bare = false end
+        if toks[i].key == "ma" and bare and not VK(pair, nx) and not anyInf(pair, nx)
+           and not pair.phrases["ma " .. nx.key] and not (toks[i + 2] and pair.phrases[wordsKey(toks, i, i + 2)])
+           and (noun(nx) or nounOf(L.sk, nx.key) or nounOf(L.cs, nx.key) or adjOnly(L.sk, nx.key) or adjOnly(L.cs, nx.key)
+                or isNumber(nx.key) or QUANT[nx.key] or (pair.numberWords and pair.numberWords[nx.key])) then
+            -- the verb comes later: "ma hra bavi" = the game amuses me
+            local later = false
+            for m = i + 2, n do
+                if CLAUSE_W[toks[m].key] then break end
+                if VK(pair, toks[m]) then later = true end
+            end
+            if not later then setKey(pair, toks[i], "has") end
+        end
+    end
+    -- Slovak "pečú" = they bake; without the accent it is Czech "I bake"
+    for i = 1, n do
+        if toks[i].key == "pecu" and strsub(toks[i].orig or "", -2) == "\195\186" then setKey(pair, toks[i], i == 1 and "they're baking" or "bake") end
+    end
+    -- "něco napsat" = write something
+    for i = 1, n - 1 do
+        local k = toks[i].key
+        if (k == "nieco" or k == "neco" or k == "nic") and anyInf(pair, toks[i + 1])
+           and not pair.phrases[k .. " " .. toks[i + 1].key]
+           and not (toks[i - 1] and toks[i - 1].key == "na") then
+            toks[i], toks[i + 1] = toks[i + 1], toks[i]
+        end
+    end
+    -- "začíná Já" = starts with "I": a word talked about
+    for i = 1, n - 1 do
+        if (toks[i].key == "zacina" or toks[i].key == "konci") and toks[i + 1].key == "ja" and i + 1 == n then
+            setKey(pair, toks[i + 1], 'with "I"')
+        end
+    end
+    -- "jsem na tebe hrdý", "nemám na to nervy": "na tebe" goes last
+    for i = 2, n - 2 do
+        local p0, q = toks[i - 1], toks[i + 2]
+        if toks[i].key == "na" and ON_PRON[toks[i + 1].key] and strfind(" som nie jsem nejsem je neni si jsi sme jsme ste jste mam mas ma mame mate maju nemam nemas nema nemame nemate nemaju ", " " .. p0.key .. " ", 1, true)
+           and not (toks[i - 2] and VK(pair, toks[i - 2]) == "past")
+           and not VK(pair, q) and not anyInf(pair, q)
+           and (noun(q) or nounOf(L.sk, q.key) or nounOf(L.cs, q.key) or adjOnly(L.sk, q.key) or adjOnly(L.cs, q.key))
+           and not pair.phrases[wordsKey(toks, i - 1, i + 2)] and not pair.phrases[wordsKey(toks, i - 1, i + 1)] then
+            local a, b = toks[i], toks[i + 1]
+            toks[i], toks[i + 1], toks[i + 2] = q, a, b
+        end
+    end
+end
+
 local function markMore(pair, toks)
     local n = tgetn(toks)
     local L = pair.lemmas
@@ -4062,6 +4340,9 @@ local function markWords(pair, toks)
         i = i + 1
     end
     CT.markWordTalk(pair, toks)
+    CT.markOf(pair, toks)
+    CT.markImpersonal(pair, toks)
+    CT.markOrder(pair, toks)
     markMore(pair, toks)
 end
 
@@ -4184,6 +4465,60 @@ function CT.EnglishLine(pair, msg)
     return en > sl
 end
 
+-- 0.8.29: the preposition English wants after a word. Slovak and Czech say
+-- "myslím NA teba", "hrdý NA", "dôvod NA", "strach Z": word=wrong>right,
+-- "-" for no preposition at all (remember on me -> remember me).
+local PREP_FIX = {}
+for w, a, b in gfind("think=on>about thinks=on>about thinking=on>about thought=on>about proud=on>of annoyed=on>at angry=on>at "
+    .. "mad=on>at pissed=on>at jealous=on>of money=on>for look=on>at looks=on>at looked=on>at looking=on>at forward=for>to forward=on>to "
+    .. "ready=on>for prepared=on>for question=on>for questions=on>for laugh=on>at laughs=on>at laughing=on>at laughed=on>at "
+    .. "ask=on>about asks=on>about asked=on>about asking=on>about good=in>at better=in>at best=in>at bad=in>at "
+    .. "reason=on>for reasons=on>for chance=on>for chances=on>for recipe=on>for recipes=on>for allergic=on>to used=on>to "
+    .. "fear=from>of afraid=from>of remember=on>- remembers=on>- remembered=on>- marry=with>- married=with>- enter=to>- entered=to>- "
+    .. "answer=on>to answers=on>to reply=on>to replied=on>to react=on>to reacted=on>to reaction=on>to right=on>to "
+    .. "forget=on>about forgot=on>about forgotten=on>about complain=on>about complained=on>about complaining=on>about "
+    .. "depends=from>on depend=from>on focus=to>on wait=on>for waiting=on>for waited=on>for time=on>for "
+    .. "nerves=on>for patience=on>for idea=on>for tip=on>for tips=on>for plan=on>for appetite=on>for shoot=on>at shooting=on>at shot=on>at yell=on>at yelling=on>at",
+    "(%a+)=(%a+)>([%a%-]+)") do
+    PREP_FIX[w .. " " .. a] = b
+end
+function CT.fixPreps(s)
+    local ws = {}
+    for w in gfind(s, "%S+") do tinsert(ws, w) end
+    for i = 1, tgetn(ws) - 2 do
+        if ws[i] ~= "" then
+        local a, nx = strlower(ws[i]), strlower(ws[i + 2])
+        local r = PREP_FIX[a .. " " .. ws[i + 1]]
+        -- "good in the morning", "better in summer" are about time or place;
+        -- only a game activity or "it / that" is a skill
+        if r == "at" and ws[i + 1] == "in" and not strfind(" pvp pve it that this healing tanking dueling raids everything something ",
+            " " .. strgsub(nx, "%p", "") .. " ", 1, true) then r = nil end
+        -- "right on time", "look on the bright side", "a look on ..."
+        if a == "right" and not (ws[i - 1] and strfind(" a the no any have ", " " .. strlower(ws[i - 1]) .. " ", 1, true)) then r = nil end
+        if a == "time" and ws[i - 1] and strlower(ws[i - 1]) == "much" then r = nil end
+        if nx == "time" or nx == "monday" or nx == "purpose" then r = nil end
+        if r == "-" then ws[i + 1] = "" elseif r then ws[i + 1] = r end
+        if (a == "time") and ws[i + 1] == "to" and nx == "the" then ws[i + 1] = "for" end
+        end
+    end
+    s = strgsub(tconcat(ws, " "), "  +", " ")
+    -- "enjoy to play" = enjoy playing
+    s = strgsub(s, "( [Ee]njoy%a*) to (%a+)", function(e, v)
+        if strfind(ING_DBL, " " .. v .. " ", 1, true) then v = v .. strsub(v, -1)
+        elseif strfind(v, "[^e]e$") then v = strsub(v, 1, -2) end
+        return e .. " " .. v .. "ing"
+    end)
+    s = strgsub(s, "([Ee])ntered the guild", function(e) return (e == "E" and "J" or "j") .. "oined the guild" end)
+    s = strgsub(s, " it to do$", " to do it")
+    s = strgsub(s, " it to do([%.!%?])", " to do it%1")
+    s = strgsub(s, " be problem", " be a problem")
+    s = strgsub(s, " do a mistake", " make a mistake")
+    s = strgsub(s, " did a mistake", " made a mistake")
+    s = strgsub(s, "^Depends it on", "It depends on")
+    return s
+end
+
+local NEW_SENT = keySet("Chce Chcem Chci Kde Kdy Kedy Jak Ako Musim Potrebujem Potrebuju Nevim Neviem Mam Nemam")
 function CT.Translate(pairId, msg, opts)
     local pair = CT.pairs[pairId]
     if not pair or not msg or msg == "" then return nil end
@@ -4224,6 +4559,14 @@ function CT.Translate(pairId, msg, opts)
     -- none, and the words on both sides belong together ("chcem, aby si mi
     -- pomohol" = I want you to help me)
     if pair.englishGrammar then msg = strgsub(msg, "%s*,(%s*[Aa][Bb][Yy])", " %1") end
+    -- 0.8.29: a new sentence with no full stop before it ("... jednoduseji
+    -- Chce to cvik")
+    if pair.englishGrammar then
+        msg = strgsub(msg, "(%l) (%u%l+) ", function(a, w)
+            if NEW_SENT[w] then return a .. ". " .. w .. " " end
+            return a .. " " .. w .. " "
+        end)
+    end
 
     if pair.enWords and CT.EnglishLine(pair, msg) then return nil end
     -- "oni čistia/they are cleaning": the player wrote the English too
@@ -4513,6 +4856,8 @@ translateImpl = function(pair, msg, opts)
             result = strgsub(result, "([Ff]or) the example", "%1 example")
             result = strgsub(result, "([Ff]or) an example", "%1 example")
             result = strgsub(result, "approaching to ", "approaching ")
+            result = ChatTranslator.fixPreps(result)
+            result = strgsub(result, " a (%a+) praise", " %1 praise")
             -- 0.8.28: the word "to write"
             result = strgsub(result, '([Aa]) word "', function(a) return (a == "A" and "The" or "the") .. ' word "' end)
             -- 0.8.20: "nikdy som nevidel" = I never saw (no double negative)

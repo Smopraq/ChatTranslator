@@ -1,4 +1,4 @@
-ChatTranslator 0.8.28 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.29 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,16 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.29 Slovak and Czech > English, from lines Dressik whispered in game. More natural English:
+       - the preposition English wants: hrdý na = proud of, pozri na = look at, čas na = time
+         for, odpověď na = answer to, zapomněl na = forgot about, pamatuješ na = remember.
+       - "of": konec světa = the end of the world, väčšina hráčov = most of the players.
+       - bude se to muset opravit = It will have to be repaired; to bude dobré = It will be fine.
+       - má dobrý meč = has a good sword (was "me good sword"); má postava = my character.
+       - chce to cvik = it takes practice; dobře ty = good job; jednodušeji = more simply.
+       - a new sentence is seen without a full stop: "... jednodušeji Chce to cvik".
+       - potato salad, Christmas bread (vánočka), "mám rozdělaný" = I'm in the middle of.
+       No new files: /reload is enough.
 0.8.28 Slovak and Czech > English, from lines Vathae whispered in game:
        "chceš, aby som ti písal" = Do you want me to write to you. The comma before "aby"
        no longer splits the sentence, and a named person works too ("chcem, aby healer

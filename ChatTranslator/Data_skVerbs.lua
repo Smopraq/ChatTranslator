@@ -481,6 +481,9 @@ for n = 1, table.getn(V) do
     put(pp .. " by sme", "we would " .. en[1]); put(pp .. " by ste", "you would " .. en[1])
     put("ne" .. past .. " som", "i didn't " .. en[1]); put("ne" .. pf .. " som", "i didn't " .. en[1])
     put("ne" .. pp .. " sme", "we didn't " .. en[1])
+    -- 0.8.29: and "you didn't", and with the helper word first
+    put("ne" .. past .. " si", "you didn't " .. en[1]); put("ne" .. pf .. " si", "you didn't " .. en[1])
+    put("ne" .. pp .. " ste", "you didn't " .. en[1])
     -- imperative
     local imp = v.imp
     if not imp and cls == "uje" then imp = pres .. "uj" end -- pullovať -> pulluj

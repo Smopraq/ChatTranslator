@@ -363,6 +363,11 @@ ChatTranslator.extraExpand["sk-en"] = {
     ["zapomněl"] = "zabudol",
     ["zapomněla"] = "zabudla",
     ["zapomněli"] = "zabudli",
+    -- 0.8.29: usual misspellings, and the ne- forms
+    ["kdys"] = "keď", ["kdyš"] = "keď",
+    ["zapoměl"] = "zabudol", ["zapoměla"] = "zabudla", ["zapoměli"] = "zabudli",
+    ["nezapomněl"] = "nezabudol", ["nezapomněla"] = "nezabudla", ["nezapomněli"] = "nezabudli",
+    ["nezapoměl"] = "nezabudol", ["nezapoměla"] = "nezabudla", ["nezapoměli"] = "nezabudli",
     ["zapomenout"] = "zabudnúť",
     ["zapomeň"] = "zabudni",
     ["zapomínám"] = "zabúdam",
