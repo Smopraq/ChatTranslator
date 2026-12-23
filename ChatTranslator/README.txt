@@ -1,4 +1,4 @@
-ChatTranslator 0.8.29 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.30 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,9 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.30 English raid shorthand is left alone: "int buff plz g1", "stam buff plz", "port to uc plz"
+       were read as Slovak because "plz" also stands for "prosím". A line now needs a word
+       that is really Slovak or Czech. "do uc" = to UC (Undercity). /reload is enough.
 0.8.29 Slovak and Czech > English, from lines Dressik whispered in game. More natural English:
        - the preposition English wants: hrdý na = proud of, pozri na = look at, čas na = time
          for, odpověď na = answer to, zapomněl na = forgot about, pamatuješ na = remember.

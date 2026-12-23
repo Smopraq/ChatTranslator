@@ -1631,6 +1631,20 @@ end
 ---------------------------------------------------------------------------
 
 -- Translate toks[first..last]. Returns text, known, unknown.
+-- 0.8.30: "buff plz" is not "buff prosím": plz / pls is English shorthand as
+-- much as Slovak, so with only weak words around it (words both languages
+-- type) it does not prove a Slovak line
+local PLZ = { plz = true, pls = true }
+function PLZ.only(toks, a, b)
+    local hit = false
+    for i = a, b do
+        local t = toks[i]
+        if not t.weak then return false end
+        if PLZ[strlower(t.orig or "")] then hit = true end
+    end
+    return hit
+end
+
 local function greedy(pair, toks, first, last, overlay)
     local out, known, unknown = {}, 0, 0
     local maxn = pair.maxPhrase or 1
@@ -1693,7 +1707,7 @@ local function greedy(pair, toks, first, last, overlay)
             end
             if v then
                 if v ~= "" then tinsert(out, v) end
-                if n > 1 then toks[i].phrase = true end
+                if n > 1 and not PLZ.only(toks, i, i + n - 1) then toks[i].phrase = true end
                 if not (n == 1 and toks[i].weak) then
                     known = known + n
                 end
@@ -1860,7 +1874,7 @@ local function tryTemplates(pair, toks)
         for i = 1, tgetn(toks) do toks[i].phrase = true end
     end
     if whole and whole ~= "" then
-        if tgetn(toks) > 1 then toks[1].phrase = true end
+        if tgetn(toks) > 1 and not PLZ.only(toks, 1, tgetn(toks)) then toks[1].phrase = true end
         if tgetn(toks) == 1 and toks[1].weak then return whole, 0, 0 end
         return whole, tgetn(toks), 0
     end
@@ -2808,7 +2822,7 @@ local function hasEvidence(pair, toks)
         if t.acc and pair.phrases[t.acc] then return true end
         -- two words in a row that form a known phrase of this language
         local nx = toks[i + 1]
-        if nx and pair.phrases[t.key .. " " .. nx.key] and not (other and other.phrases[t.key .. " " .. nx.key]) then
+        if nx and not PLZ.only(toks, i, i + 1) and pair.phrases[t.key .. " " .. nx.key] and not (other and other.phrases[t.key .. " " .. nx.key]) then
             return true
         end
         -- a dungeon abbreviation is not evidence even where it is also a
@@ -2816,7 +2830,8 @@ local function hasEvidence(pair, toks)
         local dg = pair.slotTables.dungeon
         if not t.weak and not isNumber(t.key) and not isPlaceholder(t.key)
            and not (other and other.phrases[t.key]) and not (dg and dg[t.key]) then
-            if pair.phrases[t.key] or (pair.expand[t.key] and pair.expand[t.key] ~= t.key) then
+            -- 0.8.30: a word that stays as it is ("arcane") proves nothing
+            if (pair.phrases[t.key] and pair.phrases[t.key] ~= t.key) or (pair.expand[t.key] and pair.expand[t.key] ~= t.key) then
                 return true
             end
             for name, tbl in pairs(pair.slotTables) do

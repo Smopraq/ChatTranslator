@@ -224,7 +224,7 @@ ChatTranslator.RegisterPair({
     -- Words English players type too: never enough on their own to treat a
     -- line as Slovak.
     weak = {
-        "btw", "ctmin", "ctsec", "ctgold", "ctsilver", "ctcopper", "ctx",
+        "btw", "uc", "stam", "prot", "ctmin", "ctsec", "ctgold", "ctsilver", "ctcopper", "ctx",
         "a", "no", "to", "do", "on", "ok", "tank", "heal", "healer", "dps", "raid", "quest", "loot", "buff",
         "boss", "mob", "pull", "aggro", "wipe", "lol", "haha", "afk", "brb", "gz", "gg", "ty", "thx", "np",
         "pls", "plz", "mana", "oom", "summon", "res", "inv", "trade", "wts", "wtb", "lfg", "lf", "lfm", "pst",
@@ -1174,6 +1174,8 @@ ChatTranslator.RegisterPair({
         ["proti nim"] = "against them", ["k nim"] = "to them", ["proti nemu"] = "against him", ["proti nám"] = "against us", ["proti vám"] = "against you",
         ["spýtaj sa"] = "ask", ["opýtaj sa"] = "ask", ["závisí to od"] = "it depends on", ["závisí to na"] = "it depends on",
         ["baví mě"] = "i enjoy", ["baví ma"] = "i enjoy", ["nebaví mě"] = "i don't enjoy", ["nebaví ma"] = "i don't enjoy",
+        -- 0.8.30: UC = Undercity ("uč" = teach)
+        ["do uc"] = "to UC", ["v uc"] = "in UC", ["z uc"] = "from UC", ["na uc"] = "to UC",
         ["má hlad"] = "is hungry", ["má žízeň"] = "is thirsty", ["má smäd"] = "is thirsty", ["má pravdu"] = "is right", ["má strach"] = "is afraid",
         ["na zítra"] = "for tomorrow", ["na zajtra"] = "for tomorrow", ["na dnešek"] = "for today", ["na víkend"] = "for the weekend", ["na vánoce"] = "for Christmas", ["na vianoce"] = "for Christmas",
         ["mám rozdělaný"] = "i'm in the middle of", ["mám rozdělanou"] = "i'm in the middle of", ["mám rozdělané"] = "i'm in the middle of", ["mám rozdělaného"] = "i'm in the middle of",
