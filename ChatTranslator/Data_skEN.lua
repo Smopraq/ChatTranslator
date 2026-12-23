@@ -153,6 +153,12 @@ ChatTranslator.RegisterPair({
         { " ([iI]) got up almost ", " %1 got up early " }, { " (wait%a*) on ", " %1 for " }, { " logged in into ", " logged into " },
         { " joined us to the ", " joined us in the " }, { " said me ", " told me " }, { " said you ", " told you " }, { " said him ", " told him " },
         { " took me (%a+) ", " took it from me " }, { " stole me (%a+) ", " stole it from me " }, { " gave me him ", " gave it to me " }, { " gave me her ", " gave it to me " },
+        -- 0.8.28: "still I want" -> "I still want"
+        { "^ still ([iI]) (%a+)", " %1 still %2" }, { "^ still ([iI]'%a+) ", " %1 still " },
+        { "^ still (we) (%a+)", " %1 still %2" }, { "^ still (they) (%a+)", " %1 still %2" }, { "^ still (you) (%a+)([^%?]*)$", " %1 still %2%3" },
+        { " do you (%a+) still ", " do you still %1 " }, { " do you (%a+) still%?", " do you still %1?" },
+        { " would want ", " would like " }, { " once (%a+) used to ", " %1 used to " },
+        { " (%a+) ([th]*ere) used to (%a+) ", " %1 used to %3 %2 " },
         { " always ([iI]) (%a+)", " %1 always %2" }, { " never ([iI]) (%a+)", " %1 never %2" }, { " almost ([iI]) (%a+)", " %1 almost %2" },
         { " often ([iI]) (%a+)", " %1 often %2" }, { " sometimes ([iI]) (%a+)", " %1 sometimes %2" },
         { " when starts ([%a]+)%?", " when does the %1 start?" }, { " when starts the ([%a]+)%?", " when does the %1 start?" },
@@ -211,7 +217,7 @@ ChatTranslator.RegisterPair({
     -- Words English players type too: never enough on their own to treat a
     -- line as Slovak.
     weak = {
-        "ctmin", "ctsec", "ctgold", "ctsilver", "ctcopper", "ctx",
+        "btw", "ctmin", "ctsec", "ctgold", "ctsilver", "ctcopper", "ctx",
         "a", "no", "to", "do", "on", "ok", "tank", "heal", "healer", "dps", "raid", "quest", "loot", "buff",
         "boss", "mob", "pull", "aggro", "wipe", "lol", "haha", "afk", "brb", "gz", "gg", "ty", "thx", "np",
         "pls", "plz", "mana", "oom", "summon", "res", "inv", "trade", "wts", "wtb", "lfg", "lf", "lfm", "pst",
@@ -1151,6 +1157,10 @@ ChatTranslator.RegisterPair({
         ["s diakritikou"] = "with accents", ["bez diakritiky"] = "without accents",
         ["aj s diakritikou"] = "with accents too",
         ["chceš"] = "do you want", ["chcete"] = "do you want", ["chcú"] = "they want", ["chcel"] = "wanted", ["chcela"] = "wanted",
+        -- 0.8.28
+        ["mávam"] = "i have", ["mávaš"] = "you have", ["mávame"] = "we have", ["mávate"] = "you have", ["mávajú"] = "they have",
+        ["btw"] = "btw", ["wow"] = "wow", ["v sk"] = "in SK", ["po sk"] = "in SK", ["v cz"] = "in CZ", ["po cz"] = "in CZ",
+        ["mávam ti"] = "i'm waving at you", ["mávam na teba"] = "i'm waving at you",
         ["chcel by som"] = "i would like", ["chcela by som"] = "i would like", ["nechceš"] = "don't you want",
         ["písať"] = "write", ["píšem"] = "i'm writing", ["píšeš"] = "you write", ["píše"] = "writes", ["napísať"] = "write",
         ["napíšem"] = "i'll write", ["napísal"] = "wrote", ["napísala"] = "wrote", ["napíšeš"] = "will you write",

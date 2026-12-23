@@ -1063,6 +1063,36 @@ local function findVerb(pair, w, cz)
     return nil
 end
 
+-- 0.8.28: habitual verbs, made from a plain imperfective one: písavať <-
+-- písať, chodievať <- chodiť, Czech psávat <- psát. Their past is "used to
+-- write". HABIT_EN: other vowel, or the word list gives another meaning
+-- (mávať = wave). HABIT_NOT: verbs with a meaning of their own that only
+-- look made this way.
+local HABIT_EN = { mavat = "have", mivat = "have", sedavat = "sit", jedavat = "eat", citavat = "read" }
+local HABIT_NOT = {}
+for w in gfind("byvat davat divat plavat plivat zivat zuvat snivat stavat stretavat zarikavat pachavat pocuvat "
+    .. "nasavat prosivat tocivat umivat bozkavat", "%S+") do HABIT_NOT[w] = true end
+function CT.habitual(pair, w, cz)
+    local c = verbCands(w, cz)
+    for i = 1, tgetn(c) do
+        local inf = c[i]
+        local _, _, x = strfind(inf, "^(..+[aiey])vat$")
+        if x and not HABIT_NOT[inf] then
+            if HABIT_EN[inf] then return inf, HABIT_EN[inf] end
+            local b = { x .. "t" }
+            if strfind(x, "ie$") then
+                tinsert(b, strsub(x, 1, -3) .. "it"); tinsert(b, x .. "t")
+            elseif strfind(x, "i$") then tinsert(b, strsub(x, 1, -2) .. "et") end
+            for j = 1, tgetn(b) do
+                local asp = aspectOf(pair, b[j], cz)
+                -- verbs of the hand list (farmiť) are marked by pastImpf
+                local en = (asp == "impf" or (not asp and CT.pastImpf[strsub(b[j], 1, -2) .. "l"])) and verbLemma(pair, b[j], cz)
+                if en then return inf, en end
+            end
+        end
+    end
+end
+
 local function put(pair, P, k, v, kind)
     if P[k] == nil and v then
         P[k] = v
@@ -1155,6 +1185,15 @@ local function nounAdj(L, w)
     return possOf(L, w)
 end
 
+-- a habitual verb's past: "used to write"; its base form is "write" (after
+-- by / aby and in questions)
+function CT.habitEntry(e)
+    local base = e[5][1]
+    e[5][3] = "used to " .. base
+    e.aspectUnknown = true
+    if CT.englishBase then CT.englishBase[e[5][3]] = base end
+end
+
 -- Add the forms of the word behind w. Returns true when w is now known.
 -- nounCtx: the word before is a preposition or "my/your/this", so a
 -- noun reading wins over a present-tense verb (tvoju ponuku = your offer)
@@ -1182,9 +1221,13 @@ function CT.Analyze(pair, w, known, nounCtx)
     end
     local inf, en, viaPrefix = findVerb(pair, w, cz)
     if not inf and neg then inf, en, viaPrefix = findVerb(pair, neg, cz) end
+    local hInf, hEn = CT.habitual(pair, w, cz)
+    if not hInf and neg then hInf, hEn = CT.habitual(pair, neg, cz) end
+    if hInf then inf, en, viaPrefix = hInf, hEn, nil end
     if inf and CT.ExpandVerbs then
         local e = verbEntry(inf, en, cz)
         if e then
+            if hInf then CT.habitEntry(e) end
             -- 0.8.5: a perfective verb's present is a future (vyčistím =
             -- I'll clean). Not in the dictionary but made with a prefix
             -- (na + zbierať) and not an -ávať/-ovať/-ívať form: perfective
@@ -1193,6 +1236,7 @@ function CT.Analyze(pair, w, known, nounCtx)
                and not strfind(inf, "ievat$") then
                 asp = "pf"
             end
+            if hInf then asp = nil end   -- "hrávam" = I play, never "I'm playing"
             if asp == "pf" then e.perf = true elseif not asp then e.aspectUnknown = true end
             if CT.englishBase and not strfind(e[5][3], " ") then CT.englishBase[e[5][3]] = e[5][1] end
             local out, info = {}, {}
@@ -1220,8 +1264,12 @@ function CT.Analyze(pair, w, known, nounCtx)
     if not cz and not known and CT.ExpandVerbs then
         local ci, ce = findVerb(pair, w, true)
         if not ci and neg then ci, ce = findVerb(pair, neg, true) end
+        local hi, he = CT.habitual(pair, w, true)
+        if not hi and neg then hi, he = CT.habitual(pair, neg, true) end
+        if hi then ci, ce = hi, he end
         local e = ci and verbEntry(ci, ce, true)
         if e then
+            if hi then CT.habitEntry(e) end
             local out, info = {}, {}
             CT.ExpandVerbs({ e }, out, info)
             for k, v in pairs(out) do
@@ -2650,6 +2698,11 @@ local function fixQuestion(q)
             return sp .. pre .. au .. " " .. sj .. tl
         end
     end
+    -- 0.8.28: "čo znamená X" = "what does X mean?"
+    if pre == "what " then
+        local _, _, x = strfind(q, "^means (.-)%s*$")
+        if x then return sp .. "what does " .. x .. " mean" end
+    end
     -- 0.8.6: "ako sa to volá" = "how is it called?"
     if pre ~= "" and strfind(q, "^it is ") then return sp .. pre .. "is it " .. strsub(q, 7) end
     local _, _, prs, ptail = strfind(q, "^(%a+)'re (%a+ing.*)$")
@@ -2697,7 +2750,32 @@ local function fixQuestions(text)
         local lead = strfind(q, "^%s*%u") ~= nil
         local _, _, sp, body = strfind(q, "^(%s*)(.*)$")
         local low = lowerFirst(body)
+        -- 0.8.28: "btw still do you want" -> "btw do you still want"
+        local head, still = "", false
+        if strfind(low, "^btw ") then head = "btw "; low = strsub(low, 5) end
+        if strfind(low, "^still ") then still = true; low = strsub(low, 7) end
+        for i = 1, tgetn(WH) do
+            local w = WH[i] .. " still "
+            if strsub(low, 1, strlen(w)) == w then still = true; low = WH[i] .. " " .. strsub(low, strlen(w) + 1); break end
+        end
         local fixed = fixQuestion(sp .. low)
+        if still then
+            local _, _, a, sj, r = strfind(fixed, "^%s*([%a']+) (%a+) (.*)$")
+            local wh = ""
+            local _, _, w0, r0 = strfind(fixed, "^%s*(%a+) (.*)$")
+            if w0 and strfind(" what where when why how who ", " " .. w0 .. " ", 1, true) then
+                wh = w0 .. " "
+                _, _, a, sj, r = strfind(r0, "^([%a']+) (%a+) (.*)$")
+            end
+            if a and AUX[a] and strfind(" i you we they he she it ", " " .. sj .. " ", 1, true) and sj ~= "still" then
+                fixed = sp .. wh .. a .. " " .. sj .. " still " .. r
+            else
+                fixed = sp .. "still " .. strgsub(fixed, "^%s+", "")
+            end
+            low = "\1"   -- always differs from "fixed"
+        end
+        fixed = sp .. head .. strgsub(fixed, "^%s+", "")
+        low = head .. low
         if fixed == sp .. low then return q .. "?" end
         if lead then
             local _, _, sp2, b2 = strfind(fixed, "^(%s*)(.*)$")
@@ -2779,6 +2857,8 @@ local HABIT = {}
 for w in gfind("vzdy vzdycky casto castejsie castejsi kazdy kazdu kazde kazda kazdou kazdym kazdeho kazdej "
     .. "zvycajne zvycajne obvykle obcas niekedy nekdy nikdy vacsinou vetsinou denne zriedka zridka "
     .. "rad rada radi rady rado obcas "
+    -- 0.8.28: habitual by itself ("spávam málo" = I sleep little)
+    .. "spavam spavas spava spavame spavate spavaju "
     -- "píšeš po slovensky?" = "do you write in Slovak?" (an ability)
     .. "slovensky anglicky cesky nemecky polsky madarsky rusky", "%S+") do HABIT[w] = true end
 -- "celý deň", "dlho": an action that went on for a while
@@ -3366,6 +3446,77 @@ function CT.markReflPassive(pair, toks, n)
     end
 end
 
+-- 0.8.28: the subject named inside an "aby" clause with a 3rd person verb:
+-- right after "aby" ("aby healer prišiel") or, for people, right after the
+-- verb ("aby prišiel Marek"). Its token is emptied, its English returned.
+-- "aby prišiel aj on" = him to come too.
+local ABY_PRON = { on = "him", ona = "her", oni = "them", ony = "them", niekto = "someone", nekdo = "someone",
+    nikto = "nobody", nikdo = "nobody", vsetci = "everyone", vsichni = "everyone" }
+local ABY_ROLE = keySet("tank healer dps leader mage hunter rogue priest druid warlock warrior paladin shaman")
+function CT.abySubject(pair, toks, i, p)
+    local L = pair.lemmas
+    local at
+    for j = i + 1, tgetn(toks) do if toks[j] == p then at = j; break end end
+    if not at then return nil end
+    local nx, nx2 = toks[at + 1], toks[at + 2]
+    if nx and nx2 and (nx.key == "aj" or nx.key == "i" or nx.key == "tiez" or nx.key == "taky") and ABY_PRON[nx2.key] then
+        local v = ABY_PRON[nx2.key]
+        setKey(pair, nx, "too"); setKey(pair, nx2, "")
+        return v
+    end
+    local function name(u, after)
+        if not u then return nil end
+        if ABY_PRON[u.key] then return ABY_PRON[u.key] end
+        if isPlaceholder(u.key) then return u.orig or u.key end
+        if VK(pair, u) or INF(pair, u) or pair.clitics[u.key] then return nil end
+        if ABY_ROLE[u.key] then return "the " .. u.key end
+        local e = tokEnglish(pair, u)
+        if e == nil and not after and strfind(u.orig or "", "^%u%l+$") then return u.orig end
+        if type(e) ~= "string" or e == "" or not L then return nil end
+        if after and not (L.sk.anim[u.key] or L.cs.anim[u.key]) then return nil end
+        if L.sk.n[u.key] or L.cs.n[u.key] or L.sk.anim[u.key] or L.cs.anim[u.key] then
+            if not strfind(e, " ") and not strfind(e, "^%u") then e = "the " .. e end
+            return e
+        end
+    end
+    local a = i + 1
+    while a < at and pair.clitics[toks[a].key] do a = a + 1 end
+    local u = a < at and toks[a]
+    local v = u and name(u)
+    if not v then u = nx; v = name(u, true) end
+    if v then setKey(pair, u, "") end
+    return v
+end
+
+-- 0.8.28: "od slova písať" = from the word "to write": after "slovo" an
+-- infinitive is the word talked about. A noun in -o has the same spelling for
+-- "of the word" and "words"; after od / do / z / bez ... it is singular.
+local GEN_SG = keySet("od do z zo ze bez beze u okolo vedla vedle podla podle namiesto misto kolem ohladom toho tohto tohoto "
+    .. "kazdeho jedneho jednoho tvojho mojho")
+function CT.markWordTalk(pair, toks)
+    local L = pair.lemmas
+    for i = 1, tgetn(toks) do
+        local t, p0, nx = toks[i], toks[i - 1], toks[i + 1]
+        local word = strfind(" slovo slova slovu slove slovom slovem ", " " .. t.key .. " ", 1, true)
+        if p0 and GEN_SG[p0.key] and strfind(t.key, "a$") and strsub(t.orig or "", -2) ~= "\195\161" then
+            local b = strsub(t.key, 1, -2) .. "o"
+            local s = L.sk.n[b] or L.cs.n[b]
+            if s and not strfind(s, " ") and tokEnglish(pair, t) == CT.enPlural(s) then setTok(pair, t, s) end
+        end
+        -- "to slovo" = that word
+        if word and p0 and p0.key == "to" then setKey(pair, p0, "that") end
+        if word and nx and INF(pair, nx) then
+            local e = tokEnglish(pair, nx)
+            if type(e) == "string" then setKey(pair, nx, '"to ' .. strgsub(e, "^to ", "") .. '"') end
+        end
+        -- "pořád hraješ?" = do you still play; "ještě pořád" = still
+        if t.key == "porad" and ((p0 and p0.key == "este") or strfind(pair.lineText or "", "?", 1, true)) then
+            setKey(pair, t, "still")
+            if p0 and p0.key == "este" then setKey(pair, p0, "") end
+        end
+    end
+end
+
 local function markMore(pair, toks)
     local n = tgetn(toks)
     local L = pair.lemmas
@@ -3397,15 +3548,22 @@ local function markMore(pair, toks)
                 local want, tell = false, false
                 for j = i - 1, (i - 3 >= 1 and i - 3 or 1), -1 do
                     local e = tokEnglish(pair, toks[j])
+                    -- "chcem ísť, aby ...": the wish is about "ísť"
+                    if INF(pair, toks[j]) then break end
                     if type(e) == "string" then
-                        if strfind(e, "want") or strfind(e, "wish") then want = true end
+                        if strfind(e, "want") or strfind(e, "wish") or (j == i - 1 and (strfind(e, "need") or strfind(e, "would like"))) then want = true end
                         if strfind(e, "^tell") or strfind(e, " tell") or strfind(e, "^ask") or strfind(e, " ask") then tell = true end
                     end
                 end
+                -- 0.8.28: "aby healer prišiel" = the healer to come
+                local own = not subj and ChatTranslator.abySubject(pair, toks, i, p)
                 if not subj then subj = pastGender(p.key) end
                 local OBJ = { i = "me", you = "you", we = "us", he = "him", she = "her", they = "them", it = "it" }
                 local out
-                if tell then
+                if own then
+                    if want or tell then out = own .. (neg and " not to " or " to ") .. pv
+                    else out = "so " .. own .. (neg and " won't " or " can ") .. pv end
+                elseif tell then
                     out = (neg and "not to " or "to ") .. pv
                 elseif want and subj and OBJ[subj] then
                     out = OBJ[subj] .. (neg and " not to " or " to ") .. pv
@@ -3418,6 +3576,8 @@ local function markMore(pair, toks)
                 if i > 2 and toks[i - 1].key == "to" and toks[i - 2].key == "na" then
                     setKey(pair, toks[i - 2], ""); setKey(pair, toks[i - 1], "")
                 end
+                -- "tak, aby" = so (that), said once
+                if toks[i - 1] and toks[i - 1].key == "tak" then setKey(pair, toks[i - 1], "") end
                 setKey(pair, t, out)
                 setKey(pair, p, "")
                 if aux then setKey(pair, aux, "") end
@@ -3901,6 +4061,7 @@ local function markWords(pair, toks)
         end
         i = i + 1
     end
+    CT.markWordTalk(pair, toks)
     markMore(pair, toks)
 end
 
@@ -4058,6 +4219,11 @@ function CT.Translate(pairId, msg, opts)
             return r1, r2, r3, r4
         end
     end
+
+    -- 0.8.28: Slovak and Czech always write a comma before "aby"; English has
+    -- none, and the words on both sides belong together ("chcem, aby si mi
+    -- pomohol" = I want you to help me)
+    if pair.englishGrammar then msg = strgsub(msg, "%s*,(%s*[Aa][Bb][Yy])", " %1") end
 
     if pair.enWords and CT.EnglishLine(pair, msg) then return nil end
     -- "oni čistia/they are cleaning": the player wrote the English too
@@ -4347,6 +4513,8 @@ translateImpl = function(pair, msg, opts)
             result = strgsub(result, "([Ff]or) the example", "%1 example")
             result = strgsub(result, "([Ff]or) an example", "%1 example")
             result = strgsub(result, "approaching to ", "approaching ")
+            -- 0.8.28: the word "to write"
+            result = strgsub(result, '([Aa]) word "', function(a) return (a == "A" and "The" or "the") .. ' word "' end)
             -- 0.8.20: "nikdy som nevidel" = I never saw (no double negative)
             result = ChatTranslator.fixNever(result)
             -- 0.8.18: "when someone will write" -> "when someone writes"

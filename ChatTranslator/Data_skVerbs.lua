@@ -17,6 +17,10 @@
 --   imp: imperative ("rob" -> "rob", "robte", "robme")
 
 local V = {
+    -- 0.8.28
+    { "vyhrávať", "vyhráv", "a", "vyhrával", { "win", "wins", "won" } },
+    { "prehrávať", "prehráv", "a", "prehrával", { "lose", "loses", "lost" } },
+    { "umývať", "umýv", "a", "umýval", { "wash", "washes", "washed" } },
     { "robiť", "rob", "i", "robil", { "do", "does", "did" }, imp = "rob" },
     { "urobiť", "urob", "i", "urobil", { "do", "does", "did" }, perf = true, imp = "urob" },
     { "spraviť", "sprav", "i", "spravil", { "do", "does", "did" }, perf = true, imp = "sprav" },

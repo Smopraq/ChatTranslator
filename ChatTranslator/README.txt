@@ -1,4 +1,4 @@
-ChatTranslator 0.8.27 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.28 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,16 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.28 Slovak and Czech > English, from lines Vathae whispered in game:
+       "chceš, aby som ti písal" = Do you want me to write to you. The comma before "aby"
+       no longer splits the sentence, and a named person works too ("chcem, aby healer
+       prišiel" = I want the healer to come).
+       Habitual verbs are known: písaval / psával = used to write, chodieval, hrával,
+       farmieval; after "aby" they are simply "write", "go" ...
+       "od slova písať" = From the word "to write"; "z toho slova" = that word, not words.
+       "stále / ešte / pořád" stands in the right place: Do you still want, I still have.
+       "čo znamená X?" = What does X mean? "btw" and "wow" are no longer grey.
+       No new files: /reload is enough.
 0.8.27 A much bigger English > Slovak / Czech word list, with the words in the right form.
        New Data_enLex.lua: about 1,900 Slovak and 3,000 Czech nouns, 460 / 680 verbs and
        550 / 880 adjectives from English Wiktionary, each with all its forms. New
