@@ -2842,6 +2842,30 @@ local function hasEvidence(pair, toks)
     return false
 end
 
+-- 0.8.31: "ze co je s rizzu a ntouki?" has only short words that count as
+-- weak, one by one, and two names. Two of them that English does not have
+-- (one of them clear: je, ze, co ...) make a Slovak or Czech line, and so
+-- does "kto" / "kdo" on its own ("kdo heal").
+local SHORT_CLEAR, SHORT_WORD = {}, {}
+for w in gfind("je ze co kto ako uz aj tam", "%S+") do SHORT_CLEAR[w] = true; SHORT_WORD[w] = true end
+for w in gfind("si sa ma mi ti na tu tie len", "%S+") do SHORT_WORD[w] = true end
+-- st: { n, clear, sure, seen } over all parts of the line; returns the
+-- number of weak words that were understood in this part
+local function shortWords(pair, toks, st)
+    local weak = 0
+    for i = 1, tgetn(toks) do
+        local t = toks[i]
+        if t.weak and not t.phrase and not isNumber(t.key) and not isPlaceholder(t.key) and pair.phrases[t.key] then weak = weak + 1 end
+        if SHORT_WORD[t.key] and not st[t.key] then
+            st[t.key] = true
+            st.n = st.n + 1
+            if SHORT_CLEAR[t.key] then st.clear = true end
+            if t.key == "kto" then st.sure = true end
+        end
+    end
+    return weak
+end
+
 -- Returns translation, ratio (known share 0..1), known count, sure (the
 -- line has letters only the source language uses); or nil.
 local translateImpl
@@ -3721,6 +3745,12 @@ end
 -- 0.8.29: words English puts elsewhere.
 local ON_PRON = keySet("to toho teba tebe mna mne me neho nej nu ni nas vas nich ne")
 function CT.markOrder(pair, toks)
+    -- 0.8.31: "že čo je s ...?" repeats a question: the "že" is not "that"
+    if toks[1] and toks[2] and toks[1].key == "ze" and not toks[1].pre
+       and strfind(" co kto kde kedy preco ako kolko kam ", " " .. toks[2].key .. " ", 1, true)
+       and strfind(pair.lineText or "", "^%s*%S+%s+%S+") and strfind(pair.lineText or "", "?", 1, true) then
+        setKey(pair, toks[1], "")
+    end
     local L = pair.lemmas
     local n = tgetn(toks)
     local function noun(u) return u and not VK(pair, u) and (L.sk.n[u.key] or L.cs.n[u.key]) end
@@ -4674,6 +4704,7 @@ translateImpl = function(pair, msg, opts)
     local outParts = {}
     local known, unknown = 0, 0
     local evidence = not pair.needEvidence
+    local short, weakSeen = { n = 0 }, 0
     pair.fuzzyBudget = 8
     pair.firstVK = nil   -- kind of the line's first word (1 = "I" form), for FixEnglish
     local pos, len = 1, strlen(text)
@@ -4771,6 +4802,7 @@ translateImpl = function(pair, msg, opts)
             known = known + k
             unknown = unknown + u
             if not evidence then evidence = hasEvidence(pair, toks) end
+            if pair.englishGrammar then weakSeen = weakSeen + shortWords(pair, toks, short) end
             local prev = outParts[tgetn(outParts)]
             if prev and strfind(prev, ",$") then res = lowerFirst(res) end
             if prev and strfind(prev, "[%.!%?]$") then res = upperFirst(res) end
@@ -4789,6 +4821,9 @@ translateImpl = function(pair, msg, opts)
         end
     end
 
+    if short.sure or (short.clear and short.n >= 2) then evidence = true end
+    -- a line of weak words only: they are what was understood
+    if known == 0 and evidence and weakSeen > 0 and (short.n > 0) then known = weakSeen end
     if known == 0 or not evidence then return nil end
     local ratio = known / (known + unknown)
     -- letters only this language uses (č š ž ...) prove the language

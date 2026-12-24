@@ -119,6 +119,9 @@ ChatTranslator.RegisterPair({
         -- 0.8.29: praise
         ["dobre ty"] = "good job", ["dobře ty"] = "good job", ["dobrý ty"] = "good job", ["dobrá ty"] = "good job",
         ["vesmíru a vůbec"] = "the universe and everything", ["vesmíru a vôbec"] = "the universe and everything",
+        -- 0.8.31
+        ["čo je"] = "what's up", ["čo to je"] = "what's that", ["že čo"] = "what", ["že kto"] = "who", ["a čo ty"] = "and what about you",
+        ["už si tam"] = "are you there already", ["už si tu"] = "are you here already",
         ["drž sa"] = "take care", ["drž se"] = "take care", ["si normálny"] = "are you crazy",
         ["jsi normální"] = "are you crazy", ["kľud"] = "relax", ["klid"] = "relax",
         ["fuk"] = "whatever", ["makám"] = "I'm working hard", ["pohodička"] = "easy",
@@ -1174,6 +1177,10 @@ ChatTranslator.RegisterPair({
         ["proti nim"] = "against them", ["k nim"] = "to them", ["proti nemu"] = "against him", ["proti nám"] = "against us", ["proti vám"] = "against you",
         ["spýtaj sa"] = "ask", ["opýtaj sa"] = "ask", ["závisí to od"] = "it depends on", ["závisí to na"] = "it depends on",
         ["baví mě"] = "i enjoy", ["baví ma"] = "i enjoy", ["nebaví mě"] = "i don't enjoy", ["nebaví ma"] = "i don't enjoy",
+        -- 0.8.31
+        ["čo je s"] = "what's up with", ["čo ti je"] = "what's wrong with you", ["čo mu je"] = "what's wrong with him",
+        ["už je tam"] = "is already there", ["už je tu"] = "is already here", ["kto tank"] = "who's tanking", ["kto heal"] = "who's healing",
+        ["kto z vás"] = "who of you", ["je to na h"] = "it's crap", ["to je na h"] = "it's crap",
         -- 0.8.30: UC = Undercity ("uč" = teach)
         ["do uc"] = "to UC", ["v uc"] = "in UC", ["z uc"] = "from UC", ["na uc"] = "to UC",
         ["má hlad"] = "is hungry", ["má žízeň"] = "is thirsty", ["má smäd"] = "is thirsty", ["má pravdu"] = "is right", ["má strach"] = "is afraid",
