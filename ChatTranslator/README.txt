@@ -1,4 +1,4 @@
-ChatTranslator 0.8.32 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.33 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,10 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.33 "az mi mailbox vypise 404 z 900 potiek cca" = "Until the mailbox shows me around 404 of 900 potions"
+       (was "Until me mailbox bank statement 404 from 900 potiek cca"). In general: mi / ti / ma ... before
+       a named subject goes after the verb, "až / kým / keď" + future = until / when he comes,
+       "404 z 900" = 404 of 900, cca = around, potka / potky = potion(s). /reload is enough.
 0.8.32 "báť sa" (to be afraid) and "diať sa" (to be going on) in every form and word order, Slovak and Czech:
        "uz som sa bal ze cosi sa deje" = "I was already afraid that something was going on" (was "I already am bal that something plots").
        Without sa / se, "bal som darčeky" = "I packed gifts".

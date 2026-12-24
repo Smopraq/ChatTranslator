@@ -3966,6 +3966,233 @@ function CT.goingOn(pair, toks, i, a, b, k, neg, afterPast)
     CT.relay(toks, a, b, list)
 end
 
+-- 0.8.33: "až mi mailbox vypíše 404 z 900" = until the mailbox shows me 404
+-- of 900. A small pronoun that stands before a named subject goes after the
+-- verb; after až / kým / keď a future verb is present in English; a number,
+-- z and a number is "of"; cca is "around".
+do
+local OBJ_CL = { mi = "me", ma = "me", mne = "me", me = "me", ti = "you", ta = "you", te = "you", mu = "him", ho = "him", nam = "us", nas = "us", vam = "you", vas = "you", im = "them" }
+local WHEN = { az = "until", kym = "until", pokym = "until", dokud = "until", dokym = "until", ked = "when", kdyz = "when", kdy = "when" }
+local THE_SUBJ = keySet("mailbox mail boss healer tank server vendor npc mob addon raid leader guild bank trader priest mage warrior rogue hunter druid shaman paladin warlock")
+local COMES_FIRST = keySet("come die drop return arrive respawn spawn end start finish leave fall happen appear reset open log go stop begin")
+local NOT_SUBJ = keySet("sa se si to tu tam tady uz este jeste stale len jen aj i tiez taky v vo na do z zo od k ku o po pri pred s so za pre pro bez som sem sme ste jsem jsme jste ja ty my vy bude budem budes")
+local function theNoun(pair, u)
+    if isPlaceholder(u.key) then return nil end
+    local L = pair.lemmas
+    local e = anyEnglish(pair, u)
+    if type(e) ~= "string" and THE_SUBJ[u.key] then e = u.key end
+    if type(e) == "string" and not strfind(e, " ") and (THE_SUBJ[e] or ((L.sk.n[u.key] or L.cs.n[u.key]) and not L.sk.anim[u.key] and not L.cs.anim[u.key]
+        and not strfind(" mom mum mother dad father brother sister wife girlfriend gold mana food water ", " " .. e .. " ", 1, true)))
+        and not strfind(u.orig or "", "^%u") then return "the " .. e end
+end
+local function nounLike(pair, u)
+    if not u or NOT_SUBJ[u.key] or OBJ_CL[u.key] or CLAUSE_W[u.key] or QUANT[u.key] or isNumber(u.key) then return false end
+    if isPlaceholder(u.key) then return true end
+    if strfind(" nikto nikdo niekto nekdo nieco neco on ona kazdy vsetci vsichni ", " " .. u.key .. " ", 1, true) then return true end
+    local L = pair.lemmas
+    if L.sk.n[u.key] or L.cs.n[u.key] or THE_SUBJ[u.key] then return true end
+    local e = tokEnglish(pair, u)
+    if type(e) == "string" and THE_SUBJ[e] then return true end
+    return e == nil and not VK(pair, u) and not INF(pair, u) and (nounOf(L.sk, u.key) or nounOf(L.cs, u.key)) and true or false
+end
+function CT.markObjFirst(pair, toks)
+    for i = 1, tgetn(toks) - 2 do
+        local t = toks[i]
+        local p = toks[i - 1]
+        -- "keď mi zomrie tank": the subject comes last
+        local w1, w2 = toks[i + 1], toks[i + 2]
+        if OBJ_CL[t.key] and p and WHEN[p.key] and w2.cl == t.cl and nounLike(pair, w2) and VK(pair, w1) == 3 then
+            local _, _, base = strfind(tostring(anyEnglish(pair, w1)), "^will (%a+)$")
+            if base and COMES_FIRST[base] then toks[i + 1], toks[i + 2] = w2, w1 end
+        end
+        local a, b, v = toks[i + 1], nil, nil
+        if OBJ_CL[t.key] and not t.pre and not (t.key == "ma" and strfind(t.orig or "", "\195")) and (not p or CLAUSE_W[p.key] and p.key ~= "aby" or WHEN[p.key] or p.cl ~= t.cl)
+           and not pair.phrases[t.key .. " " .. a.key] and not VK(pair, a) then
+            local j = i + 1
+            if (adjOnly(pair.lemmas.sk, a.key) or adjOnly(pair.lemmas.cs, a.key) or strfind(" moj moja tvoj tvoja ten ta nas vas jeho muj tvuj ", " " .. a.key .. " ", 1, true)) and nounLike(pair, toks[i + 2]) then j = i + 2 end
+            v = toks[j + 1]
+            local k = v and VK(pair, v)
+            local e = v and anyEnglish(pair, v)
+            if (nounLike(pair, toks[j]) or (strfind(toks[j].orig or "", "^%u") and tokEnglish(pair, toks[j]) == nil)) and v and v.cl == t.cl and type(e) == "string" and (k == 3 or k == "past" or (not k and strfind(e, "^%a+s$") and not nounLike(pair, v)))
+               and not (toks[j + 2] and strfind(" som si sme ste jsem jsi jsme jste ", " " .. toks[j + 2].key .. " ", 1, true)) then
+                if j == i + 1 then local e2 = theNoun(pair, toks[j])
+                    local en = anyEnglish(pair, toks[j])
+                    if type(en) == "string" and strfind(" friend mate brother sister dog wife girlfriend boyfriend buddy cat ", " " .. en .. " ", 1, true) then
+                        e2 = ((OBJ_CL[t.key] == "me" and "my ") or (OBJ_CL[t.key] == "you" and "your ") or "the ") .. en
+                    end
+                    if e2 then setKey(pair, toks[j], e2) end end
+                local who = OBJ_CL[t.key]
+                setKey(pair, t, who)
+                -- "až mi boss dá" = gives, not is giving
+                if p and WHEN[p.key] and k == 3 and strfind(e, "^%a+s$") then setKey(pair, v, e) end
+                if (e == "shows" or e == "will show" or e == "showed") and toks[j + 2] and toks[j + 2].key == "chybu" then setKey(pair, toks[j + 2], "an error") end
+                -- "keď ti zomrie healer" = your healer dies, "príde mi pošta" = comes to me
+                if strfind(e, "^will die") or e == "dies" or e == "died" or strfind(e, "^will crash") or e == "crashed" or strfind(e, "^will fall") or e == "fell" then
+                    local en = anyEnglish(pair, toks[j]) or toks[j].key
+                    if j == i + 1 and not isPlaceholder(toks[j].key) and not strfind(toks[j].orig or "", "^%u") then
+                        setKey(pair, toks[j], ({ me = "my ", you = "your ", him = "his ", us = "our ", them = "their " })[who] .. strgsub(strgsub(en, "^the ", ""), "^my ", ""))
+                        setKey(pair, t, "")
+                    end
+                elseif strfind(e, "^will come") or e == "comes" or e == "came" or strfind(e, "^will arrive") or e == "arrived" then setKey(pair, t, "to " .. who) end
+                if e == "said" then setKey(pair, v, "told") end
+                tremove(toks, i); tinsert(toks, j + 1, t)
+            end
+        end
+    end
+end
+-- "will write" -> "writes", "I'll come" -> "I come", "won't come" ->
+-- "doesn't come"; pos: drop the "not" (kým nepríde = until he comes)
+local function nowOf(e, pos)
+    local _, _, s, r = strfind(e, "^(%a+)'ll (.+)$")
+    if not s then _, _, s, r = strfind(e, "^(%a+) will (.+)$") end
+    if s and strfind(" i you we they ", " " .. strlower(s) .. " ", 1, true) then
+        local w, rest = splitFirst(r)
+        if w == "be" then return s .. (strlower(s) == "i" and " am" or " are") .. rest end
+        return s .. " " .. r
+    end
+    -- "will you come" (prídeš alone is read as a question)
+    _, _, s, r = strfind(e, "^will (%a+) (.+)$")
+    if s and strfind(" i you we they ", " " .. s .. " ", 1, true) then return s .. " " .. r end
+    _, _, r = strfind(e, "^will (.+)$")
+    if r then return en3(r), true, r end
+    _, _, s, r = strfind(e, "^(%a+) won't (.+)$")
+    if s then return s .. (pos and " " or " don't ") .. r end
+    _, _, r = strfind(e, "^won't (.+)$")
+    if r then
+        if r == "be" and not pos then return "isn't", true, r end
+        return pos and en3(r) or "doesn't " .. r, true, r end
+end
+function CT.markWhen(pair, toks)
+    local i = 1
+    while i < tgetn(toks) do
+        local o = toks[i]
+        local w = WHEN[o.key]
+        if w and not (o.key == "kdy" and i == 1) then
+            local b = i
+            -- "počkaj kým dá buff" = wait until
+            if w == "until" and o.key ~= "az" and toks[i - 1] and strfind(tostring(anyEnglish(pair, toks[i - 1])), "wait") then setKey(pair, o, w) end
+            while toks[b + 1] and toks[b + 1].cl == o.cl and not CLAUSE_W[toks[b + 1].key] do b = b + 1 end
+            local vi, e
+            for m = i + 1, b do
+                if pair.phrases[toks[m].key] == nil and CT.Analyze then CT.Analyze(pair, toks[m].key) end
+                local x = tokEnglish(pair, toks[m])
+                if type(x) == "string" and (strfind(x, "^will ") or strfind(x, "'ll ") or strfind(x, "^%a+ will ") or strfind(x, "won't ")) then vi, e = m, x; break end
+                if VK(pair, toks[m]) then break end
+            end
+            -- "keď dropne meč" = when the sword drops
+            local d, s = toks[i + 1], toks[i + 2]
+            if not vi and s and s.cl == o.cl and nounLike(pair, s) then
+                local x = tokEnglish(pair, d)
+                if type(x) == "string" and strfind(x, "s$") and COMES_FIRST[strsub(x, 1, -2)] then
+                    setKey(pair, s, theNoun(pair, s) or anyEnglish(pair, s) or s.key); setKey(pair, d, x)
+                    toks[i + 1], toks[i + 2] = s, d
+                end
+            end
+            local neg = vi and strsub(toks[vi].key, 1, 2) == "ne"
+            local after = toks[vi and vi + 1 or 0]
+            local future = false
+            if vi and strfind(e, "be$") then
+                for m = i + 1, b do if anyInf(pair, toks[m]) then future = true end end
+            end
+            -- "až budeš mať čas" = until you have time, "dojdem domov" = I get home
+            local nx = vi and toks[vi + 1]
+            if future and w == "until" and nx and anyInf(pair, nx) and not neg then
+                local now, third = nowOf(e)
+                local inf = anyEnglish(pair, nx)
+                if third and type(inf) == "string" and (nounLike(pair, toks[vi - 1]) or vi == i + 1) then
+                    setKey(pair, toks[vi], vi == i + 1 and "he" or ""); setKey(pair, nx, en3((strgsub(inf, "^to ", ""))))
+                elseif now and not third then
+                    local _, _, s = strfind(now, "^(%a+)")
+                    setKey(pair, toks[vi], s .. " " .. strgsub(tostring(inf), "^to ", "")); setKey(pair, nx, "")
+                end
+            elseif nx and nx.cl == o.cl and vi == i + 1 then
+                local ph = pair.phrases[toks[vi].key .. " " .. nx.key]
+                local now, third = nowOf(type(ph) == "string" and ph or "")
+                if now and not third then setKey(pair, toks[vi], now); setKey(pair, nx, ""); vi = nil end
+            end
+            if vi and not future and not (after and after.cl == o.cl and pair.phrases[toks[vi].key .. " " .. after.key])
+               and not pair.phrases[toks[vi - 1].key .. " " .. toks[vi].key] then
+                local now, third, base = nowOf(e, neg and w == "until" and o.key ~= "az")
+                if now then
+                    -- "až mi napíše": the pronoun goes behind the verb
+                    if OBJ_CL[toks[vi - 1].key] and vi - 1 > i then
+                        local q = tremove(toks, vi - 1)
+                        setKey(pair, q, OBJ_CL[q.key])
+                        tinsert(toks, vi, q); vi = vi - 1
+                    end
+                    if w == "until" and o.key == "az" then
+                        if i == 1 and strfind(pair.lineText or "", "^%s*a") and (strfind(pair.lineText or "", "%S%s*,") or strfind(pair.lineText or "", " tak ", 1, true)) then w = "when" end
+                    end
+                    if w ~= WHEN[o.key] or o.key ~= "az" and w == "until" then setKey(pair, o, w) end
+                    if third then
+                        local sub, late
+                        for m = i + 1, b do
+                            if m ~= vi and (nounLike(pair, toks[m]) or strfind(toks[m].orig or "", "^%u") and tokEnglish(pair, toks[m]) == nil) or strfind(toks[m].key, "^\3w:the ") or strfind(toks[m].key, "^\3w:my ") or strfind(toks[m].key, "^\3w:your ") or strfind(toks[m].key, "^\3w:our ") or strfind(" to ten kto kdo ktory ktery ", " " .. toks[m].key .. " ", 1, true) then
+                                if m < vi then sub = m elseif not late then late = m end
+                            end
+                        end
+                        local _, _, first = strfind(base, "^(%a+)")
+                        if not sub and late == vi + 1 then
+                            if base == "be" and not neg then now = "there's"; sub = late
+                            elseif COMES_FIRST[first] then
+                                local s = toks[late]
+                                local t2 = theNoun(pair, s)
+                                if t2 then setKey(pair, s, t2) end
+                                tremove(toks, late); tinsert(toks, vi, s)
+                                vi = vi + 1; sub = vi - 1
+                            end
+                        elseif sub == vi - 1 then
+                            local t2 = theNoun(pair, toks[sub])
+                            if t2 then setKey(pair, toks[sub], t2) end
+                        end
+                        if not sub then now = ((base == "be" or base == "rain" or base == "snow") and "it " or "he ") .. now end
+                    end
+                    setKey(pair, toks[vi], now)
+                end
+            end
+        end
+        i = i + 1
+    end
+end
+-- "došli mi potky" = I ran out of potions (but "došli mi maily" = arrived)
+local RUN_OUT = keySet("potky potiony sipy sipky naboje mana peniaze penize prachy goldy jedlo voda bandaze reagencie")
+function CT.markAmount(pair, toks)
+    local n = tgetn(toks)
+    for i = 1, n - 2 do
+        if strfind(" dosli dosly dosla dosiel dosel doslo ", " " .. toks[i].key .. " ", 1, true) and OBJ_CL[toks[i + 1].key] == "me" and RUN_OUT[toks[i + 2].key] then
+            if toks[i - 1] and strfind(toks[i - 1].key, "^\3w:%a+$") then setKey(pair, toks[i - 1], "") end
+            setKey(pair, toks[i], "I ran out of"); setKey(pair, toks[i + 1], "")
+        end
+    end
+    -- "404 z 900 potiek", "3 zo 4"
+    for i = 2, n - 1 do
+        if (toks[i].key == "z" or toks[i].key == "zo" or toks[i].key == "ze") and isNumber(toks[i - 1].key) and isNumber(toks[i + 1].key) then setKey(pair, toks[i], "of") end
+    end
+    -- "z 5 na 10" = from 5 to 10
+    for i = 1, n - 3 do
+        if toks[i].key == "z" and isNumber(toks[i + 1].key) and toks[i + 2].key == "na" and isNumber(toks[i + 3].key) then setKey(pair, toks[i + 2], "to") end
+    end
+    if n > 3 and (toks[1].key == "z" or toks[1].key == "zo") and isNumber(toks[2].key) and VK(pair, toks[3]) and isNumber(toks[4].key) then setKey(pair, toks[1], "of") end
+    for i = n, 1, -1 do
+        if toks[i].key == "cca" or toks[i].key == "circa" then
+            local c = toks[i]
+            setKey(pair, c, "around")
+            -- "cca o 8" = around 8
+            if toks[i + 1] and toks[i + 1].key == "o" then setKey(pair, toks[i + 1], "") end
+            -- "20 minut cca": before the number
+            if not (toks[i + 1] and (isNumber(toks[i + 1].key) or toks[i + 1].key == "\3w:")) then
+                local first
+                for m = i - 1, (i > 6 and i - 6 or 1), -1 do
+                    if toks[m].cl ~= c.cl or VK(pair, toks[m]) then break end
+                    if isNumber(toks[m].key) then first = m end
+                end
+                if first then tremove(toks, i); tinsert(toks, first, c) end
+            end
+        end
+    end
+end
+end
+
 -- 0.8.29: words English puts elsewhere.
 local ON_PRON = keySet("to toho teba tebe mna mne me neho nej nu ni nas vas nich ne")
 function CT.markOrder(pair, toks)
@@ -4609,6 +4836,9 @@ local function markWords(pair, toks)
         i = i + 1
     end
     CT.markReflexive(pair, toks)
+    CT.markAmount(pair, toks)
+    CT.markObjFirst(pair, toks)
+    CT.markWhen(pair, toks)
     CT.markWordTalk(pair, toks)
     CT.markOf(pair, toks)
     CT.markImpersonal(pair, toks)

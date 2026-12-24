@@ -17,6 +17,9 @@
 --   imp: imperative ("rob" -> "rob", "robte", "robme")
 
 local V = {
+    -- 0.8.33: what a mailbox, an addon or an error does; "vypísal som mu" (wrote) stays
+    { "vypísať", { "vypíšem", "vypíšeš", "vypíše", "vypíšeme", "vypíšete", "vypíšu" }, nil, "vypísal", { "show", "shows", "showed" }, perf = true },
+    { "vypisovať", { "vypisujem", "vypisuješ", "vypisuje", "vypisujeme", "vypisujete", "vypisujú" }, nil, "vypisoval", { "show", "shows", "showed" } },
     -- 0.8.28
     { "vyhrávať", "vyhráv", "a", "vyhrával", { "win", "wins", "won" } },
     { "prehrávať", "prehráv", "a", "prehrával", { "lose", "loses", "lost" } },
