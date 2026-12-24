@@ -1,4 +1,4 @@
-ChatTranslator 0.8.34 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.35 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,13 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.35 Small words with two meanings, mostly because chat is typed without accents; the words around them decide:
+       ma = me / has / should ("potkas ma v meste" = You'll meet me in town, was "You'll meet has in town";
+       "ma kazda guilda banku?" = Does every guild have ...), ty / ti / ta / tu = you, here / those, that
+       ("neaggruj ty moby" = Don't aggro those mobs), nas / vas = us, you / our, your, ich = them / their,
+       je = is / them (Czech), pod = come / under, mala = had / small, malo = few, low, "malo by" = should,
+       hra = game / plays, sem = here / I am, ze = that / from, se = oneself / with, co = what / who.
+       "som nevedel" = I didn't know (was "I am didn't know"). /reload is enough.
 0.8.34 Slovak and Czech gamer slang, every form with and without accents: 96 verb stems (expiť, raidovať, castiť,
        ganknúť, respawnúť, stackovať, killnúť, nerfnúť, naaggrovať, lognúť, skipnúť ...) and 71 nouns (dotka = DoT,
        dpsko, addy, gear / equip, goldy, dungy, cooldown, main, alt, lama = noob, líták = flying mount ...).

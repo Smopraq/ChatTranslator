@@ -1562,6 +1562,16 @@ do
             P.accExact[k] = "\3" .. k
         end
         for k, v in pairs(ChatTranslator.slangAcc) do P.phrases["\3" .. k] = v P.accExact[k] = "\3" .. k end
+        -- 0.8.35: "ma" (me) and "ma" (has) in fixed phrases
+        for k, v in pairs({ ["nema rad"] = "doesn't like", ["nema rada"] = "doesn't like", ["nemas rad"] = "you don't like", ["nemas rada"] = "you don't like",
+            ["nemame radi"] = "we don't like", ["nemate radi"] = "you don't like", ["nemaju radi"] = "they don't like",
+            ["ma to cenu"] = "it's worth it", ["ma to zmysel"] = "it makes sense", ["ma to smysl"] = "it makes sense",
+            ["nech ma pokoj"] = "leave me alone", ["nech ma na pokoji"] = "leave me alone", ["nechaj ma na pokoji"] = "leave me alone", ["nechajte ma na pokoji"] = "leave me alone",
+            ["nechaj ma"] = "leave me alone", ["nechajte ma"] = "leave me alone", ["daj mi pokoj"] = "leave me alone", ["dajte mi pokoj"] = "leave me alone",
+            ["ma narodeniny"] = "has a birthday", ["ma dnes narodeniny"] = "has a birthday today", ["hra spadla"] = "the game crashed", ["hra sa mi seka"] = "my game is lagging", ["seka sa mi hra"] = "my game is lagging",
+            ["pozvi ho"] = "invite him", ["pozvi ju"] = "invite her", ["pozvi ich"] = "invite them", ["pozvi nas"] = "invite us", ["malo miesta"] = "little space", ["dost many"] = "enough mana", ["vela many"] = "a lot of mana" }) do
+            if P.phrases[k] == nil then P.phrases[k] = v end
+        end
         -- "ganknul ma rogun" = I got ganked by a rogue
         for v, en in pairs({ ganknul = "ganked", gankol = "ganked", ganknol = "ganked", gankoval = "ganked", sapol = "sapped", sapnul = "sapped", zabil = "killed", killnul = "killed", killol = "killed", oneshotol = "one-shotted", oneshotnul = "one-shotted" }) do
             P.phrases[v .. " ma"] = en .. " me" P.phrases[v .. " me"] = en .. " me"

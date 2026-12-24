@@ -69,6 +69,8 @@ end
 -- on a Czech line the verb tables read Czech first; a word that was
 -- rewritten into Slovak (zpátky -> späť) keeps the Slovak reading
 local function VK(pair, t)
+    -- 0.8.35: "ma" read as "me" (see CT.markTwins) is no verb
+    if t.nov then return nil end
     -- a word read as typed with its accents (see accExact)
     if t.acc and pair.verbKind[t.acc] then return pair.verbKind[t.acc] end
     if t.exp and pair.baseVerbKind then return pair.baseVerbKind[t.key] end
@@ -2822,7 +2824,8 @@ local function hasEvidence(pair, toks)
         -- 0.8.19: a known word typed with Slovak / Czech letters ("päť")
         if t.orig and strfind(t.orig, "[\128-\255]") and pair.phrases[t.key] and not isPlaceholder(t.key) then return true end
         -- a word read as typed with its accents, or a possessive (otcův)
-        if t.acc and pair.phrases[t.acc] then return true end
+        -- (0.8.35: not a small word read by its neighbours, but "ma" = has)
+        if t.acc and pair.phrases[t.acc] and (not t.twin or t.sure) then return true end
         -- two words in a row that form a known phrase of this language
         local nx = toks[i + 1]
         if nx and not PLZ.only(toks, i, i + 1) and pair.phrases[t.key .. " " .. nx.key] and not (other and other.phrases[t.key .. " " .. nx.key]) then
@@ -2859,11 +2862,12 @@ local function shortWords(pair, toks, st)
     for i = 1, tgetn(toks) do
         local t = toks[i]
         if t.weak and not t.phrase and not isNumber(t.key) and not isPlaceholder(t.key) and pair.phrases[t.key] then weak = weak + 1 end
-        if SHORT_WORD[t.key] and not st[t.key] then
-            st[t.key] = true
+        local tk = t.twin or t.key
+        if SHORT_WORD[tk] and not st[tk] then
+            st[tk] = true
             st.n = st.n + 1
-            if SHORT_CLEAR[t.key] then st.clear = true end
-            if t.key == "kto" then st.sure = true end
+            if SHORT_CLEAR[tk] then st.clear = true end
+            if tk == "kto" then st.sure = true end
         end
     end
     return weak
@@ -3056,8 +3060,8 @@ local function wordsKey(toks, a, b)
     for j = a, b do tinsert(t, toks[j].key) end
     return tconcat(t, " ")
 end
-local function setKey(pair, t, v)
-    setTok(pair, t, v)
+local function setKey(pair, t, v, kind)
+    setTok(pair, t, v, kind)
     t.key = t.acc
 end
 -- gender of a past form (urobil / urobila / urobilo / urobili)
@@ -4250,7 +4254,7 @@ function CT.markOrder(pair, toks)
             if VK(pair, toks[m]) or toks[m].key == "je" or toks[m].key == "som" or toks[m].key == "si" or toks[m].key == "na" then bare = false end
         end
         if i > 1 and pair.phrases[toks[i - 1].key .. " ma"] then bare = false end
-        if toks[i].key == "ma" and bare and not VK(pair, nx) and not anyInf(pair, nx)
+        if toks[i].key == "ma" and not toks[i].nov and bare and not VK(pair, nx) and not anyInf(pair, nx)
            and not pair.phrases["ma " .. nx.key] and not (toks[i + 2] and pair.phrases[wordsKey(toks, i, i + 2)])
            and (noun(nx) or nounOf(L.sk, nx.key) or nounOf(L.cs, nx.key) or adjOnly(L.sk, nx.key) or adjOnly(L.cs, nx.key)
                 or isNumber(nx.key) or QUANT[nx.key] or (pair.numberWords and pair.numberWords[nx.key])) then
@@ -4295,6 +4299,608 @@ function CT.markOrder(pair, toks)
         end
     end
 end
+
+-- 0.8.35: small words with two meanings, mostly because chat is typed
+-- without accents. The words around them decide:
+--   ma  = me (ma) / has (má)            ty  = you / those
+--   ti  = you, to you / those (tí)      ta  = you (ťa) / that (tá, Czech ta)
+--   tu  = here / that (tú)              nas, vas = us, you / our, your
+--   je  = is / Czech them               ze  = that (že) / from (Czech ze)
+--   pod = come (poď) / under            mala = had / small (malá)
+--   malo = few, little / it should      hra = game / plays (hrá)
+--   ich = them / their                  mi, vi = me / misspelt we, you
+--   sem = here / Czech "I am"           se  = oneself / Czech with
+--   dal = gave / on (ďalej, Czech dál)
+-- Runs first in markWords. A word it cannot decide stays as it was.
+-- (a function of its own: Core.lua is at Lua's limit of 200 locals)
+;(function()
+local BREAK = keySet("ze a ale aby ked kdyz lebo protoze pretoze nebo alebo ci jestli ak kto kdo co ktory ktora ktore ktori kteri ktery kde kam preco kedy kym az ako jak kolko")
+local WHW = keySet("kto kdo co kde kam preco kedy ako jak kolko")
+local PREP = keySet("na pre o za u bez od do k ku s so z zo v vo pri po nad pred cez pro ve")
+local COP = keySet("je su som si sme ste bol bola bolo boli nie bude budu nebol nebola")
+local CLIT = keySet("mi ti ta mu ho ju jej ich nas vas nam vam im to sa se si te me mne")
+local ADVS = keySet("vzdy stale uz este dnes vcera zajtra teraz potom prave zase zas znova nikdy furt porad iba len aj asi mozno vobec tam tu tiez hned rychlo niekto nikto niekde nieco nic vsetci kazdy nekdo nikdo nieje snad vraj urcite")
+local CLASSY = keySet("tank tanka healer heal boss mob priest mag mage paladin pala warrior rogue hunter druid saman shaman warlock lock leader rl gm hrac clovek kamarat kamos brat server raid vendor trader noob")
+local CASUAL = keySet("dnes vcera zajtra teraz este uz tam tu stale len iba")
+local INTRANS = keySet("die died come came go went sleep sleeps slept leave left arrive arrived fall fell be was is are has have had want wants need needs can must know knows run runs ran play plays played stand stands crash crashed disconnect disconnected start starts started begin begins began end ends ended meet meets raid raids recruit recruiting quit return returned respawn respawns afk lag lagging sleeping going coming playing say says said")
+local FEM = keySet("noc vec moc pomoc cast zbran zbroj smrt lod krv sol kost postel mys skusenost moznost miestnost chut lubost")
+local OBJ_VERB = keySet("see take took kill killed buy bought sell sold want need find found give gave have know understand hear heard send sent use used leave left put invite invited get got pull pulled bring brought like loot looted")
+
+local function bounds(toks, i)
+    local a, b, n = i, i, tgetn(toks)
+    while a > 1 and not BREAK[toks[a - 1].key] and toks[a - 1].key ~= "\3w:who" do a = a - 1 end
+    while b < n and not BREAK[toks[b + 1].key] do b = b + 1 end
+    return a, b
+end
+-- a known phrase of several words holds this word
+local function covered(pair, toks, i)
+    local n = tgetn(toks)
+    for a = (i > 3 and i - 3 or 1), i do
+        for b = (i > a and i or a + 1), (a + 3 < n and a + 3 or n) do
+            if pair.phrases[wordsKey(toks, a, b)] then return true end
+        end
+    end
+    return false
+end
+local function lemmaN(pair, k)
+    local L = pair.lemmas
+    return L.sk.n[k] or L.cs.n[k]
+end
+local function caseN(pair, k)
+    local L = pair.lemmas
+    return nounOf(L.sk, k) or nounOf(L.cs, k)
+end
+local function isAdj(pair, k)
+    local L = pair.lemmas
+    return adjOnly(L.sk, k) or adjOnly(L.cs, k)
+end
+local function isNoun(pair, u)
+    if not u or CLIT[u.key] or ADVS[u.key] or PREP[u.key] or COP[u.key] or BREAK[u.key] then return false end
+    if isPlaceholder(u.key) or CLASSY[u.key] or lemmaN(pair, u.key) then return true end
+    if pair.lemmas.sk.animPl[u.key] or pair.lemmas.cs.animPl[u.key] then return true end
+    if VK(pair, u) or INF(pair, u) or isAdj(pair, u.key) then return false end
+    if caseN(pair, u.key) then return true end
+    local e = tokEnglish(pair, u)
+    return type(e) == "string" and GAME_NOUNS[strgsub(strgsub(e, "^an? ", ""), "s$", "")] and true or false
+end
+-- the English plural of a plural noun (moby, questy, mece), else nil
+local function pluralN(pair, u)
+    if not u or CLIT[u.key] or ADVS[u.key] or PREP[u.key] or COP[u.key] or BREAK[u.key] then return nil end
+    if not strfind(u.key, "[yiea]$") then return nil end
+    local k = u.key
+    if CLASSY[k] then return nil end
+    local e = anyEnglish(pair, u)
+    local ani = pair.lemmas.sk.animPl[k] or pair.lemmas.cs.animPl[k]
+    if type(e) == "string" and not strfind(e, " ") then
+        if ani and strfind(e, "[^s]s$") then return e end
+        if e == "money" and strfind(k, "y$") then return e end
+        if e == "people" or e == "men" or e == "women" or e == "children" then return e end
+        if strfind(e, "[^s]s$") and not (lemmaN(pair, k) and lemmaN(pair, k) ~= e) and not VK(pair, u) and e ~= "yes" and not isAdj(pair, k) then return e end
+    end
+    if VK(pair, u) or INF(pair, u) then return nil end
+    if lemmaN(pair, k) then return nil end
+    local c = caseN(pair, k)
+    if c and not isAdj(pair, k) then
+        if strfind(c, "[^s]s$") then return c end
+        if strfind(k, "[yei]$") and not strfind(k, "ie$") then return CT.enPlural(c) end
+    end
+    if e == nil and strfind(k, "y$") and strlen(k) > 4 and not (pair.enWords and pair.enWords[k] and k ~= "daily") then return k == "daily" and "dailies" or k end
+    return nil
+end
+-- "nove questy", "dva moby", "moby": where the noun is, and its English
+local function pluralAhead(pair, toks, i)
+    local j = i
+    if toks[j] and (isNumber(toks[j].key) or (pair.numberWords and pair.numberWords[toks[j].key])) then j = j + 1 end
+    local e = pluralN(pair, toks[j])
+    if e then return j, e end
+    if toks[j] and isAdj(pair, toks[j].key) and strfind(toks[j].key, "[yei]$") then
+        e = pluralN(pair, toks[j + 1])
+        if e then return j + 1, e end
+    end
+end
+-- the English of a token without "to " / "they "
+local function bare(pair, u, cut)
+    local e = anyEnglish(pair, u)
+    if type(e) == "string" then setKey(pair, u, (strgsub(e, cut, ""))) end
+end
+local function those(pair, toks, i, j, e)
+    setKey(pair, toks[i], e == "money" and "that" or "those")
+    local cur = tokEnglish(pair, toks[j])
+    if cur ~= e then setKey(pair, toks[j], e) end
+end
+-- a feminine noun after this place: ending "a" (nominative) or "u" (object)
+local function femAhead(pair, toks, i, e)
+    for j = i, i + 1 do
+        local u = toks[j]
+        if not u or CLIT[u.key] or COP[u.key] or PREP[u.key] or BREAK[u.key] or ADVS[u.key] then return nil end
+        local k = u.key
+        if FEM[k] then return j end
+        if strfind(k, e .. "$") and strlen(k) > 2 and VK(pair, u) ~= "past" then
+            local b = strsub(k, 1, -2)
+            if lemmaN(pair, b .. "a") or lemmaN(pair, b .. "e") then return j end
+            if not VK(pair, u) and not isAdj(pair, k) and isNoun(pair, u) and not lemmaN(pair, k) and not lemmaN(pair, b) then return j end
+        end
+        if not isAdj(pair, k) then return nil end
+    end
+end
+
+local function finite(pair, u)
+    if COP[u.key] or CLIT[u.key] or u.key == "malo" then return nil end
+    -- "brat", "hra": a noun first
+    local k = VK(pair, u)
+    if k == "inf" or k == "aux" and INF(pair, u) then return nil end
+    if k and (lemmaN(pair, u.key) or CLASSY[u.key]) and k ~= "past" then return nil end
+    return k
+end
+
+-- me or has; nil = leave it
+local function readMa(pair, toks, i)
+    local t = toks[i]
+    local o = t.orig or ""
+    local a, b = bounds(toks, i)
+    local p, nx = toks[i - 1], toks[i + 1]
+    -- typed with its accent: never "me"
+    if strfind(o, "\195[\161\129]$") then
+        for m = i + 1, b do
+            if finite(pair, toks[m]) then return "has" end
+            if anyInf(pair, toks[m]) and not isNoun(pair, toks[m]) then return "should" end
+        end
+        return "has"
+    end
+    if p and PREP[p.key] then return "me" end
+    if nx and nx.key == "ma" then return "has" end
+    if nx and strfind(" rad rada radi rady ", " " .. nx.key .. " ", 1, true) then
+        if p and strfind(" nema maju nemaju mal mala mali nemal nemala nemali mas nemas ma mate ", " " .. p.key .. " ", 1, true) then return "me" end
+        return "has"
+    end
+    -- "ty ma healuj", "ja ma ..."; "mama ma vola"
+    for m = a, i - 1 do
+        if strfind(" ja ty my vy som si sme ste ", " " .. toks[m].key .. " ", 1, true) then
+            -- ("ja ma mount": mám typed short, no other verb)
+            local verb = not (nx and isNoun(pair, nx))
+            for q = a, b do if q ~= i and (VK(pair, toks[q]) or toks[q].key == "som") then verb = true end end
+            if verb then return "me" end
+        end
+    end
+    -- ("ma level 40", "ma buff": the game word, not a command)
+    if nx and VK(pair, nx) == "imp" and tokEnglish(pair, nx) ~= nx.key and not GAME_NOUNS[tostring(tokEnglish(pair, nx))] then return "me" end
+    if p and strfind(" pod podte podme prid pridte skus skuste ", " " .. p.key .. " ", 1, true) then return "me" end
+    if nx and type(VK(pair, nx)) == "number" and nx.key ~= "hra" and not CLASSY[nx.key] then return "me" end
+    if nx and VK(pair, nx) == "past" and nx.key ~= "malo" and nx.key ~= "mala" and nx.key ~= "mal" then return "me" end
+    if nx and not isNoun(pair, nx) and not ADVS[nx.key] and strfind(tostring(tokEnglish(pair, nx)), "^%l+[^s]s$") and strfind(nx.key, "[iae]$") and not pluralN(pair, nx) then return "me" end
+    for m = a, i - 1 do if strfind(" bude budu budem budes ", " " .. toks[m].key .. " ", 1, true) then return "me" end end
+    if i > a and (finite(pair, p) or anyInf(pair, p) and not isNoun(pair, p)) then return "me" end
+    local inf, later, before
+    for m = a, b do
+        if m ~= i then
+            local k = finite(pair, toks[m])
+            if k then if m < i then before = m elseif not later then later = m end end
+            if not k and m > i and anyInf(pair, toks[m]) and not isNoun(pair, toks[m]) then inf = m end
+            if strfind(" treba mozem moze chce ide idu nech at ", " " .. toks[m].key .. " ", 1, true) and m < i then before = m end
+        end
+    end
+    -- "rogue je tam ma mount": the verb before is of another sentence
+    if before and i - before > 3 and nx and isNoun(pair, nx) and not later and not inf then before = nil end
+    if before then return "me" end
+    if later then
+        local obj, k = false, finite(pair, toks[later])
+        for m = i + 1, later - 1 do
+            local u = toks[m]
+            if isNumber(u.key) or QUANT[u.key] or strfind(u.key, "u$") and isNoun(pair, u) then obj = true end
+            if isNoun(pair, u) and (k == 1 or k == 2 or k == 4 or k == 5) then obj = true end
+        end
+        return obj and "has" or "me"
+    end
+    if inf then return "should" end
+    -- no other verb, and the player types accents: má would have one
+    if not nx and p and not isNoun(pair, p) and not ADVS[p.key] then return nil end
+    return "has"
+end
+
+local function insertAfter(pair, toks, j, v)
+    local nt = { key = "ctx", orig = v, weak = true, twin = "ctx" }
+    setKey(pair, nt, v)
+    tinsert(toks, j + 1, nt)
+end
+-- subject right after "má": "má každá guilda banku", "má tank manu"
+local function subjAfter(pair, toks, i, b)
+    local j = i + 1
+    local u = toks[j]
+    if not u then return nil end
+    local every = strfind(" kazda kazdy nejaky nejaka tvoj tvoja vas vasa nas nasa jeho jej ten ta ", " " .. u.key .. " ", 1, true) and true or false
+    if every then j = j + 1; u = toks[j] end
+    if not u or j >= b then return nil end
+    if CLASSY[u.key] or isPlaceholder(u.key) or strfind(" on ona niekto nekdo ", " " .. u.key .. " ", 1, true) then return j end
+    if every and isNoun(pair, u) then return j end
+    -- "kde ma guilda banku": subject in -a, object in -u
+    if strfind(u.key, "a$") and lemmaN(pair, u.key) and strfind(toks[b].key, "u$") and isNoun(pair, toks[b]) then return j end
+    return nil
+end
+local function doMa(pair, toks, i)
+    local r = readMa(pair, toks, i)
+    local t = toks[i]
+    if not r then return end
+    local nx = toks[i + 1]
+    if r == "me" then
+        t.nov = true
+        local p, v = toks[i - 1], toks[i - 1]
+        if v and (v.key == "si" or v.key == "som" or v.key == "ste" or v.key == "sme" or v.key == "tu" or v.key == "tam") then v = toks[i - 2] end
+        -- "cakal si ma" = waited for me
+        setTok(pair, t, v and strfind(v.key, "^[npo]*e?cak") and VK(pair, v) and "for me" or "me")
+        -- "kto ma pozve": not "who has"
+        local k = nx and VK(pair, nx)
+        if p and p.key == "kto" and k and not pair.phrases["ma " .. nx.key] then toks[i], toks[i + 1] = nx, t end
+        return
+    end
+    local a, b = bounds(toks, i)
+    -- "má téměř každá věta začíná": CT.markOrder too
+    if nx and strfind(" temer skoro kazda ", " " .. nx.key .. " ", 1, true) then
+        for m = i + 2, tgetn(toks) do if VK(pair, toks[m]) == 3 and toks[m].key ~= "ma" then return end end
+    end
+    -- Czech "má postava umřela": CT.markOrder
+    if nx and strfind(nx.key, "a$") and r == "has" and lemmaN(pair, nx.key) and not CLASSY[nx.key] then
+        for m = i + 2, tgetn(toks) do
+            if BREAK[toks[m].key] then break end
+            local k = VK(pair, toks[m])
+            if k == 3 or k == "past" or toks[m].key == "je" then return end
+        end
+    end
+    -- "co ma to stat", "kolko ma stat" = how much should it cost
+    if toks[b].key == "stat" and i > 1 and b - i <= 2 and strfind(" co kolko ", " " .. toks[i - 1].key .. " ", 1, true) then
+        setKey(pair, toks[i - 1], "how much should it cost")
+        for m = i, b do setKey(pair, toks[m], "") end
+        return
+    end
+    if covered(pair, toks, i) then return end
+    if nx and i == 1 and (nx.key == "niekto" or nx.key == "nekdo") and r == "has" then return end
+    if r == "should" then
+        local s = toks[b]
+        local wh = toks[i - 1] and WHW[toks[i - 1].key] and toks[i - 1].key ~= "kto" and toks[i - 1].key ~= "kdo"
+        setKey(pair, t, "should", 3)
+        for m = i + 1, b do if anyInf(pair, toks[m]) and not isNoun(pair, toks[m]) then
+            -- "ma to spravit": the pronoun goes behind
+            local c = toks[m - 1]
+            if m - 1 > i and CLIT[c.key] and c.key ~= "sa" and c.key ~= "se" then toks[m - 1], toks[m] = toks[m], c; m = m - 1; if c.key == "to" then setKey(pair, c, "it") end end
+            bare(pair, toks[m], "^to "); break end end
+        if wh and nx then
+            if b > i + 1 and isNoun(pair, s) and (CLASSY[s.key] or isPlaceholder(s.key)) then tremove(toks, b); tinsert(toks, i + 1, s)
+            elseif isNoun(pair, nx) and not strfind(nx.key, "^\3w:") then return
+            else insertAfter(pair, toks, i, "he") end
+        end
+        return
+    end
+    local j = subjAfter(pair, toks, i, b)
+    local q = strfind(pair.lineText or "", "?", 1, true)
+    local p = toks[i - 1]
+    if j and p and p.key == "kolko" and b == j + 1 then
+        -- "kolko ma boss hp?" = how much hp does the boss have
+        local o = tremove(toks, b)
+        setKey(pair, t, "does"); insertAfter(pair, toks, j, "have")
+        tinsert(toks, i, o)
+        return
+    end
+    if p and p.key == "kolko" and b == i + 1 and not isNoun(pair, toks[b - 2]) then
+        -- "kolko ma hp?" = how much hp does he have
+        local o = tremove(toks, b)
+        setKey(pair, t, "does he have"); tinsert(toks, i, o)
+        return
+    end
+    if j and (p == nil and q or p and strfind(" kde preco kedy odkial ", " " .. p.key .. " ", 1, true)) then
+        if toks[i + 1].key == "kazda" or toks[i + 1].key == "kazdy" then setKey(pair, toks[i + 1], "every") end
+        for m = j + 1, b do if strfind(" vlastnu vlastny vlastni ", " " .. toks[m].key .. " ", 1, true) then setKey(pair, toks[m], "its own") end end
+        setKey(pair, t, "does"); insertAfter(pair, toks, j, "have")
+        return
+    end
+    setKey(pair, t, "has", 3)
+    -- "boss ma este 20 percent" = still has
+    if nx and p and toks[i + 2] and strfind(" este stale uz vzdy ", " " .. nx.key .. " ", 1, true) and not (nx.key == "este" and p.key == "kto") then
+        toks[i], toks[i + 1] = nx, t
+        if nx.key == "este" then setKey(pair, nx, "still") end
+    end
+end
+
+local function doTy(pair, toks, i)
+    if covered(pair, toks, i) and not pluralN(pair, toks[i + 1]) then return end
+    local nx, n2 = toks[i + 1], toks[i + 2]
+    if nx and nx.key == "dvere" then those(pair, toks, i, i + 1, "doors"); return end
+    local j, e = pluralAhead(pair, toks, i + 1)
+    if j then those(pair, toks, i, j, e); return end
+    if nx and n2 and nx.key == "co" and VK(pair, n2) == 6 then setKey(pair, toks[i], "those"); setKey(pair, nx, "who"); bare(pair, n2, "^they ") end
+end
+local function doTi(pair, toks, i)
+    local p = toks[i - 1]
+    local acc = strfind(toks[i].orig or "", "\195\173$")
+    local nx, n2 = toks[i + 1], toks[i + 2]
+    if not (acc or not p or BREAK[p.key] or p.key == "su" or p.key == "boli" or p.key == "nie su" or p.key == "vsetci") then return end
+    local j, e = pluralAhead(pair, toks, i + 1)
+    if j then those(pair, toks, i, j, e)
+    elseif nx and n2 and nx.key == "co" and VK(pair, n2) == 6 then setKey(pair, toks[i], "those"); setKey(pair, nx, "who"); bare(pair, n2, "^they ")
+    elseif acc then setKey(pair, toks[i], "those") end
+end
+local function doTa(pair, toks, i)
+    if strfind(toks[i].orig or "", "\197\165") then return end
+    local p = toks[i - 1]
+    -- "cakam ta v meste" = waiting for you
+    if p and strfind(p.key, "^[npo]*e?cak") and VK(pair, p) and not pair.phrases[p.key .. " ta"] then setKey(pair, toks[i], "for you"); return end
+    local j = femAhead(pair, toks, i + 1, "a")
+    local u = j and toks[j]
+    -- "ta mama vola": a noun behind it, so it is not "you" at the start
+    if j and not (VK(pair, u) == 3 and not lemmaN(pair, u.key) and u.key ~= "potka") then
+        if u.key == "potka" and not (toks[j + 1] or toks[i - 1]) then return end
+        setKey(pair, toks[i], "that")
+        if u.key == "potka" then setKey(pair, u, "potion") elseif VK(pair, u) then setKey(pair, u, anyEnglish(pair, u)) end
+    elseif strfind(toks[i].orig or "", "\195\161$") or (not toks[i - 1] and toks[i + 1] and strfind(" je bola nie bude ", " " .. toks[i + 1].key .. " ", 1, true)) then setKey(pair, toks[i], "that") end
+end
+local function doTu(pair, toks, i)
+    local j = femAhead(pair, toks, i + 1, "u")
+    if j and not covered(pair, toks, i) then
+        setKey(pair, toks[i], "that")
+        -- "a guild" as a word of its own
+        local e = tokEnglish(pair, toks[j])
+        if type(e) == "string" then
+            local c = strgsub(strgsub(e, "^an? ", ""), "^the ", "")
+            if c ~= e then setKey(pair, toks[j], c) end
+        end
+    end
+end
+local function doNas(pair, toks, i)
+    local t, p, nx, n2 = toks[i], toks[i - 1], toks[i + 1], toks[i + 2]
+    local our = t.key == "nas" and "our" or "your"
+    local o = t.orig or ""
+    if strfind(o, "\195\161") then t.us = true; return end
+    if strfind(o, "\197\161") then setKey(pair, t, our); return end
+    if not nx or VK(pair, nx) or not isNoun(pair, nx) or strfind(nx.key, "[aouyei]$") then return end
+    if p and (PREP[p.key] and t.key == "nas" or finite(pair, p) and VK(pair, p) ~= "imp") and not (p.key == "na" or p.key == "za" or p.key == "pre") then return end
+    if p and (CLIT[p.key] and p.key ~= "nam" and p.key ~= "vam") then return end
+    local k = n2 and VK(pair, n2)
+    if k then
+        local e = anyEnglish(pair, n2)
+        local hit = false
+        if type(e) == "string" then for w in gfind(e, "%a+") do if INTRANS[w] then hit = true end end end
+        if not hit then return end
+    end
+    setKey(pair, t, our)
+end
+local function doJe(pair, toks, i)
+    local p, nx = toks[i - 1], toks[i + 1]
+    if not p or covered(pair, toks, i) then return end
+    if nx and (nx.key == "to" or nx.key == "tam" or isAdj(pair, nx.key) or VK(pair, nx) or nx.key == "tu" or nx.key == "tady") then return end
+    local v = p
+    -- "koupil jsem je": the helper word stands between
+    if (p.key == "som" or p.key == "sme" or p.key == "si") and toks[i - 2] and VK(pair, toks[i - 2]) == "past" then v = toks[i - 2]
+    elseif CLIT[p.key] or COP[p.key] then return end
+    if isNoun(pair, v) or not VK(pair, v) then return end
+    local e = anyEnglish(pair, v)
+    if type(e) ~= "string" then return end
+    for w in gfind(e, "%a+") do if OBJ_VERB[w] then setKey(pair, toks[i], "them"); return end end
+end
+local function doZe(pair, toks, i)
+    local o = toks[i].orig or ""
+    if strfind(o, "\197\190") or covered(pair, toks, i) then return end
+    local nx = toks[i + 1]
+    if not nx or VK(pair, nx) or not strfind(nx.key, "^[szk]") or not strfind(nx.key, "[uyei]$") or lemmaN(pair, nx.key) then return end
+    if not (caseN(pair, nx.key) or pair.czLine) or isAdj(pair, nx.key) then return end
+    local _, b = bounds(toks, i + 1)
+    for m = i + 2, b do if VK(pair, toks[m]) or COP[toks[m].key] then return end end
+    setKey(pair, toks[i], "from")
+end
+local function doPod(pair, toks, i)
+    local o = toks[i].orig or ""
+    if strfind(o, "\196\143") or covered(pair, toks, i) then return end
+    local nx, n2 = toks[i + 1], toks[i + 2]
+    if not nx or PREP[nx.key] or ADVS[nx.key] or VK(pair, nx) then return end
+    if strfind(" tym tou nim nou mnou nami vami tebou tento tuto ", " " .. nx.key .. " ", 1, true) or strfind(nx.key, "[oe]m$") or strfind(nx.key, "ou$") or strfind(nx.key, "ami$")
+       or (strfind(nx.key, "u$") and isNoun(pair, nx)) or (n2 and isAdj(pair, nx.key) and strfind(nx.key, "ym$")) then
+        setKey(pair, toks[i], "under")
+    end
+end
+local COUNTLESS = keySet("mana gold silver time xp money water food damage gear aggro experience luck health space work help fun honor")
+local function doMal(pair, toks, i)
+    local t, p, nx = toks[i], toks[i - 1], toks[i + 1]
+    if not nx then return end
+    if t.key == "malo" then
+        if nx.key == "by" then
+            setKey(pair, t, "should"); setKey(pair, nx, "")
+            local to = toks[i + 2]
+            if to and to.key == "to" then tremove(toks, i + 2); setKey(pair, to, "it"); tinsert(toks, i, to)
+            elseif not p then insertAfter(pair, toks, 0, "it") end
+            return
+        end
+        if covered(pair, toks, i) or COP[nx.key] or CLIT[nx.key] or VK(pair, nx) then return end
+        local e = anyEnglish(pair, nx)
+        if nx.key == "hp" or nx.key == "zivotov" or nx.key == "zivotu" or e == "hp" or e == "mana" then setKey(pair, t, "low")
+        elseif type(e) == "string" and not COUNTLESS[e] and (e == "people" or strfind(e, "[^s]s$")) then setKey(pair, t, "few") end
+        return
+    end
+    -- "mala postava" = a small character; "had" takes "postavu"
+    if covered(pair, toks, i) then return end
+    if strfind(nx.key, "a$") and femAhead(pair, toks, i + 1, "a") and not CLASSY[nx.key] and VK(pair, nx) ~= "past" then
+        for m = 1, tgetn(toks) do if toks[m].key == "som" or toks[m].key == "si" or toks[m].key == "ona" then return end end
+        setKey(pair, t, "small")
+    end
+end
+-- "kto hra tanka" = plays, "ta hra je dobra", "hra spadla" = game
+local function doHra(pair, toks, i)
+    local t, p, nx = toks[i], toks[i - 1], toks[i + 1]
+    if strfind(t.orig or "", "\195\161$") then setKey(pair, t, "plays", 3); return end
+    if covered(pair, toks, i) then return end
+    if not nx then
+        if p and (CLASSY[p.key] or isPlaceholder(p.key) or strfind(" kto kdo on ona ", " " .. p.key .. " ", 1, true)) then setKey(pair, t, "plays", 3) end
+        return
+    end
+    if p and (isAdj(pair, p.key) or PREP[p.key] or CLIT[p.key] and p.key ~= "sa" or strfind(" moja tvoja nasa vasa tato tahle ta nova ktora aka jaka dobra je bola ", " " .. p.key .. " ", 1, true) or p.key == "\3w:that") then return end
+    local a, b = bounds(toks, i)
+    for m = a, b do if m ~= i and (finite(pair, toks[m]) or toks[m].key == "je" or toks[m].key == "bola" or toks[m].key == "bude") then return end end
+    local pn = p and (isNoun(pair, p) or strfind(" kto kdo on ona nikto nikdo niekto nekdo kazdy ", " " .. p.key .. " ", 1, true) or ADVS[p.key])
+    if pn or strfind(" za dobre zle s so ", " " .. nx.key .. " ", 1, true) or (isNoun(pair, nx) and strfind(nx.key, "[aou]$")) then setKey(pair, t, "plays", 3) end
+end
+local function doIch(pair, toks, i)
+    local p, nx, n2 = toks[i - 1], toks[i + 1], toks[i + 2]
+    if not nx or not isNoun(pair, nx) or VK(pair, nx) or covered(pair, toks, i) then return end
+    -- "ich boss zabil" = the boss killed them
+    if n2 and VK(pair, n2) then
+        local e, hit = anyEnglish(pair, n2), false
+        if type(e) == "string" then for w in gfind(e, "%a+") do if INTRANS[w] then hit = true end end end
+        if not hit then return end
+    end
+    if p and finite(pair, p) and (CLASSY[nx.key] or not (VK(pair, p) == "past" or type(VK(pair, p)) == "number")) then return end
+    setKey(pair, toks[i], "their")
+end
+-- "mi sme", "vi ste", "mi ideme": y typed as i
+local function doMiVi(pair, toks, i, raw)
+    local we = raw == "mi"
+    local nx = toks[i + 1]
+    local p = toks[i - 1]
+    if not nx or p and not BREAK[p.key] then return end
+    local want = we and 4 or 5
+    if nx.key == (we and "sme" or "ste") or nx.key == (we and "mame" or "mate") or VK(pair, nx) == want then
+        toks[i].key = we and "my" or "vy"; toks[i].orig = toks[i].key; toks[i].acc, toks[i].exp = nil, nil
+        -- "we" is in the verb already
+        local e = tokEnglish(pair, nx)
+        if type(e) == "string" and (strfind(e, "^we") or strfind(e, "^you") or strfind(e, "^let's")) then tremove(toks, i) end
+    end
+end
+local function doSem(pair, toks, i)
+    local p, nx = toks[i - 1], toks[i + 1]
+    if covered(pair, toks, i) then return end
+    local am = false
+    if p and (p.key == "ja" or VK(pair, p) == "past") then am = true
+    elseif (not p or BREAK[p.key]) and nx and (VK(pair, nx) == "past" or VK(pair, nx) == nil and (PREP[nx.key] and nx.key ~= "k" or isNoun(pair, nx) or isAdj(pair, nx.key) or strfind(" tu tady tam uz zpet spat doma ", " " .. nx.key .. " ", 1, true))) then am = true
+    elseif nx and VK(pair, nx) == "past" then am = true
+    elseif nx and (nx.key == "sa" or nx.key == "si" or nx.key == "ti" or nx.key == "mu" or nx.key == "to" or nx.key == "ho") and toks[i + 2] and VK(pair, toks[i + 2]) == "past" then am = true end
+    -- "prisiel sem" = he came here
+    if am and p and VK(pair, p) == "past" and not nx then am = false end
+    if am and p and strfind(" prisiel prisla prisli dosiel dosla prisel dosel ", " " .. p.key .. " ", 1, true) then am = false end
+    if am then toks[i].key = "som"; toks[i].orig = "som"; toks[i].acc = nil end
+end
+local function doSe(pair, toks, i)
+    local nx = toks[i + 1]
+    if not nx or covered(pair, toks, i) or not strfind(nx.key, "^[szm]") then return end
+    if nx.key == "mnou" or nx.key == "psem" or nx.key == "mnu" then setKey(pair, toks[i], "with"); return end
+    if strfind(nx.key, "ou$") and lemmaN(pair, strsub(nx.key, 1, -3) .. "a") then
+        local e = lemmaN(pair, strsub(nx.key, 1, -3) .. "a")
+        setKey(pair, toks[i], "with")
+        if VK(pair, nx) or type(anyEnglish(pair, nx)) ~= "string" or strfind(anyEnglish(pair, nx), "^they ") then setKey(pair, nx, e == "woman" and "my wife" or e) end
+        return
+    end
+    if VK(pair, nx) or not (strfind(nx.key, "[eo][mu]$") or strfind(nx.key, "[ay]mi$")) or lemmaN(pair, nx.key) then return end
+    if caseN(pair, nx.key) or isAdj(pair, nx.key) then setKey(pair, toks[i], "with") end
+end
+-- "mam novy byt" = a new flat (byť = to be)
+local function doByt(pair, toks, i)
+    local p = toks[i - 1]
+    if p and (isAdj(pair, p.key) and strfind(p.key, "y$") or strfind(" moj tvoj nas vas jeho jej ten jeden ", " " .. p.key .. " ", 1, true)) and not strfind(toks[i].orig or "", "\197\165") then setKey(pair, toks[i], "flat") end
+end
+-- "hrac co ma mount" = the player who has a mount
+local function doCo(pair, toks, i)
+    local p, nx, n2 = toks[i - 1], toks[i + 1], toks[i + 2]
+    if not p or not nx or not isNoun(pair, p) then return end
+    local v = nx
+    if CLIT[nx.key] and n2 then v = n2 end
+    local k = VK(pair, v)
+    if not (k == 3 or k == 6 or k == "past" or v.key == "je" or v.key == "su" or v.key == "ma") or v.key == "maju" and not n2 then return end
+    if strfind(pair.lineText or "", "?", 1, true) and i > tgetn(toks) - 2 then return end
+    local ani = pair.lemmas.sk.anim[p.key] or pair.lemmas.cs.anim[p.key] or pair.lemmas.sk.animPl[p.key] or pair.lemmas.cs.animPl[p.key]
+    if CLASSY[p.key] and p.key ~= "raid" and p.key ~= "server" or ani or isPlaceholder(p.key) or p.key == "ludia" or p.key == "lidi" then setKey(pair, toks[i], "who") else setKey(pair, toks[i], "that") end
+    if k == 6 then bare(pair, v, "^they ") end
+end
+local function doDal(pair, toks, i)
+    local p = toks[i - 1]
+    if toks[i + 1] or not p then return end
+    local k = VK(pair, p)
+    if p.key == "pod" or p.key == "podme" or p.key == "chod" then k = "imp" end
+    if k and k ~= "past" then
+        if p.key == "pod" or p.key == "chod" then setKey(pair, p, ""); setKey(pair, toks[i], "go on"); return end
+        setKey(pair, toks[i], (p.key == "pokracuj" or p.key == "pokracujte") and "" or "on") end
+end
+
+function CT.markTwins(pair, toks)
+    if not pair.lemmas then return end
+    local i = 1
+    for m = 1, tgetn(toks) do toks[m].k0 = toks[m].key end
+    -- "som nevedel" = "nevedel som" (I didn't know; was "I am didn't know")
+    for m = 1, tgetn(toks) - 1 do
+        local x, v = toks[m], toks[m + 1]
+        if strfind(" som sem sme ste ", " " .. x.key .. " ", 1, true) and (m == 1 or BREAK[toks[m - 1].key]) and VK(pair, v) == "past" and strfind(v.key, "^ne") then
+            if x.key == "sem" then x.key = "som"; x.orig = "som"; x.acc = nil end
+            if not pair.phrases["som " .. v.key] and pair.phrases[v.key .. " " .. x.key] then toks[m], toks[m + 1] = v, x end
+        end
+    end
+    while i <= tgetn(toks) do
+        local t = toks[i]
+        local k = t.key
+        local raw = rawKey(pair, t.orig or "")
+        if not t.acc or k == "nas" or k == "tu" then
+            if raw == "mi" or raw == "vi" then doMiVi(pair, toks, i, raw)
+            elseif raw == "sou" then toks[i].key = "su"; toks[i].orig = "su"; toks[i].acc, toks[i].exp = nil, nil
+            elseif k == "ty" then doTy(pair, toks, i)
+            elseif k == "ti" then doTi(pair, toks, i)
+            elseif raw == "ta" then doTa(pair, toks, i)
+            elseif k == "tu" then doTu(pair, toks, i)
+            elseif k == "nas" or k == "vas" then doNas(pair, toks, i)
+            elseif k == "ich" then doIch(pair, toks, i)
+            elseif k == "je" then doJe(pair, toks, i)
+            elseif k == "ze" then doZe(pair, toks, i)
+            elseif k == "pod" then doPod(pair, toks, i)
+            elseif k == "mala" or k == "malo" then doMal(pair, toks, i)
+            elseif k == "sem" then doSem(pair, toks, i)
+            elseif raw == "se" then doSe(pair, toks, i)
+            elseif k == "byt" then doByt(pair, toks, i)
+            elseif k == "co" then doCo(pair, toks, i)
+            elseif raw == "mila" then setKey(pair, t, "nice")
+            elseif k == "dal" then doDal(pair, toks, i) end
+        end
+        if k == "hra" then doHra(pair, toks, i); if t.key == "hra" then t.nov = true end end
+        i = i + 1
+    end
+    -- "ma" last: the words around it are read by now
+    i = 1
+    while i <= tgetn(toks) do
+        local t = toks[i]
+        -- (Czech "me" = mě is always "me")
+        if t.key == "ma" and rawKey(pair, t.orig or "") == "ma" then doMa(pair, toks, i); if t.key ~= "ma" and i > 1 and (isNoun(pair, toks[i - 1]) or toks[i - 1].twin) then t.sure = true end end
+        i = i + 1
+    end
+    for m = 1, tgetn(toks) do
+        local t = toks[m]
+        if t.k0 and (t.k0 ~= t.key or t.nov) then t.twin = t.k0; if t.k0 == "hra" then t.sure = true end end
+        t.k0 = nil
+    end
+    for m = 1, tgetn(toks) do
+        if toks[m].twin and toks[m].nov and toks[m].key == "ma" then
+            -- "on ma vzdy ganknul", "moze ma niekto invitnut": next to the verb
+            local j = m + 1
+            while toks[j] and ADVS[toks[j].key] do j = j + 1 end
+            local k = toks[j] and (VK(pair, toks[j]) or anyInf(pair, toks[j]) and "inf")
+            if j > m + 1 and k and k ~= "imp" then local c = tremove(toks, m); tinsert(toks, j - 1, c) end
+            break
+        end
+    end
+    local HAVE = " mam mas ma mame mate maju nemam nemas nema nemame nemate nemaju \3w:has "
+    -- "nikto ma nema rad", "ona ta ma rada"
+    for m = 1, tgetn(toks) - 2 do
+        local c, h, r = toks[m], toks[m + 1], toks[m + 2]
+        if (CLIT[c.key] or c.key == "ma") and strfind(HAVE, " " .. h.key .. " ", 1, true) and strfind(" rad rada radi ", " " .. r.key .. " ", 1, true) then
+            toks[m], toks[m + 1] = h, c
+            if h.key == "ma" then h.nov = nil end
+            if c.key == "ma" then c.nov = true; setTok(pair, c, "me") end
+            local p = toks[m - 1]
+            if h.key == "nema" and p and (p.key == "nikto" or p.key == "nikdo") then h.key, h.acc = "ma", nil end
+        end
+    end
+    -- "ma ta rad" = likes you: the pronoun goes behind
+    for m = 2, tgetn(toks) - 1 do
+        local h, c, r = toks[m - 1], toks[m], toks[m + 1]
+        if CLIT[c.key] or c.key == "ma" then
+            if strfind(" rad rada radi ", " " .. r.key .. " ", 1, true) and strfind(" \3w:has mam mas ma mame mate maju nemam nemas nema nemame nemate nemaju ", " " .. h.key .. " ", 1, true) and (h.key ~= "\3w:has" or r.key ~= "radi") then
+                if h.key == "\3w:has" then h.key, h.acc = "ma", nil end
+                toks[m], toks[m + 1] = r, c
+                if c.key == "ma" then c.nov = true; setTok(pair, c, "me") end
+            end
+        end
+    end
+end
+end)()
 
 local function markMore(pair, toks)
     local n = tgetn(toks)
@@ -4840,6 +5446,7 @@ local function markWords(pair, toks)
         end
         i = i + 1
     end
+    CT.markTwins(pair, toks)
     CT.markReflexive(pair, toks)
     CT.markAmount(pair, toks)
     CT.markObjFirst(pair, toks)
