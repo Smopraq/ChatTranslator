@@ -1,4 +1,4 @@
-ChatTranslator 0.8.37 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.38 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,15 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.38 Verbs that mean something else with "sa / se / si", Slovak and Czech to English. New file Reflexive.lua, so
+       restart the game once (a /reload is not enough this time):
+       "stratil sa" = He got lost, "stratil meč" = He lost a sword (was "The sword lost"), "naučil sa to" = He learned it,
+       "naučil ma to" = He taught it to me, "požičal som si meč" = I borrowed a sword, "požičal mi meč" = He lent me a sword.
+       "to sa mi páči" = I like it (was "It likes me"), "líbil se ti raid?" = Did you like the raid?,
+       "sekol sa mi počítač" = My computer froze, "podarilo sa mi ho zabiť" = I managed to kill him,
+       "kde si sa schoval?" = Where did you hide? (was "Where he you are hid?"), "o čom ste sa bavili?" = What did you
+       talk about?, "na koho sa hneváš?" = Who are you mad at?, "rozbil mi meč" = He broke my sword.
+       Not checked in a dictionary: join, pack, disconnect, turn on / off, get mad, run out, choose, bug out.
 0.8.37 Missing "he", "she", "it", "they" and "the", Slovak and Czech to English:
        "bude sa musieť vrátiť" = He will have to return (was "Will have to return"), "umrela na bossovi" = She died on
        the boss, "trvá to dlho" = It takes a long time, "už odišli" = They already left, "healer nemá manu" = The healer

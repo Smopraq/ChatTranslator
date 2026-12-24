@@ -1171,7 +1171,7 @@ ChatTranslator.RegisterPair({
 
         -- More everyday chat (0.3.0)
         ["nech sa páči"] = "here you go", ["nech sa páči tu máš"] = "here you go", ["tu máš"] = "here you go",
-        ["nech"] = "let", ["páči"] = "likes", ["páči sa ti"] = "do you like it", ["nepáči sa mi"] = "i don't like it",
+        ["nech"] = "let", ["páči"] = "likes", ["páči sa ti"] = "do you like it", ["nepáči sa mi"] = "i don't like it", ["nepáči sa mi to"] = "i don't like it", ["nelíbí se mi to"] = "i don't like it",
         ["preklep"] = "typo", ["preklepy"] = "typos", ["preklepu"] = "typo", ["preklepol som sa"] = "i made a typo",
         ["sorry za preklep"] = "sorry for the typo", ["prepáč preklep"] = "sorry, typo",
         ["diakritika"] = "accents", ["diakritiku"] = "accents", ["diakritikou"] = "accents", ["diakritiky"] = "accents",

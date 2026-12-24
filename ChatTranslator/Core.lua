@@ -5271,6 +5271,12 @@ function Q.subjScore(pair, g, toks, v, question)
         local _, _, last = strfind(type(e) == "string" and e or k, "(%a+)$")
         if not (Q.ROLE[last] or Q.KIN[last] or L.sk.anim[k] or L.cs.anim[k] or strfind(k, "ci$") or strfind(" people group guild players they ", " " .. last .. " ", 1, true)) and (v.base ~= "have" or g.a > v.i) then s = s - 3 end
     elseif Q.AGENT[v.base or ""] and e == nil and not name and not Q.ROLE[k] and v.dat and g.a > v.i then s = s - 3 end
+    -- "stratil meč" = he lost the sword ("stratil sa meč" = it got lost, CT.markSaSi)
+    if CT.saForm and CT.saForm(vk) and not name and g.a > v.i and not v.acc and not v.refl and not question
+       and not Q.ROLE[k] and not L.sk.anim[k] and not L.cs.anim[k] then
+        local _, _, last = strfind(type(e) == "string" and e or k, "(%a+)$")
+        if not (Q.ROLE[last] or Q.KIN[last] or strfind(k, "ci$") or strfind(" people group guild players monster mob boss ", " " .. last .. " ", 1, true)) then s = s - 5 end
+    end
     if v.acc then s = s + 3 end
     if question and g.a > v.i then s = s + 0.5 end
     if v.what or v.refl then s = s + 3 end
@@ -5339,6 +5345,7 @@ function Q.oneClause(pair, toks, a, b, first)
     for m = a, b do
         local t = toks[m]
         if strfind(t.key, "^\3w:") or t.phrase or t.pre or t.gv then return Q.why("marked " .. m) end
+        if t.ord then return Q.why("built " .. m) end    -- CT.markSaSi put it in order
     end
     if CT.orderKeep[wordsKey(toks, a, b)] then return Q.why("keep") end
     -- question word
@@ -5759,6 +5766,9 @@ function Q.oneClause(pair, toks, a, b, first)
                 if v.base == "have" or v.base == "know" or v.base == "be" then return Q.why("dur") end
             elseif v.prog then X = neg and (bew == "am" and "aren't" or bew .. "n't") or bew; main = Q.ingOf(v.base)
             else X = (plurS or sj == "i") and "do" or "does"; if neg then X = X .. "n't" end end
+            -- "čomu si sa divil?": were you surprised, not "did you be"
+            local _, _, st = strfind(main or "", "^be (%a+.*)$")
+            if st and v.tense == "past" then X = (plurS and "were" or "was") .. (neg and "n't" or ""); main = st end
             put(X); putSubj(); put(midw); put(main)
             if v.inf then put((v.tense == "mod" and "" or "to ") .. v.inf) end
         end
@@ -5967,6 +5977,7 @@ CT.lib = nil
 local tremove, strlower, strgsub = table.remove, string.lower, string.gsub
 local W = {}
 W.PREP = keySet("v vo na do z zo ze od odo k ku ke o po pri pred s so za pre pro bez beze u nad pod cez skrz medzi mezi kvoli kvuli okolo vedla vedle podla podle proti mimo okrem krome namiesto misto")
+for w in gfind("like at with to about of in for on", "%S+") do W.PREP["\3w:" .. w] = true end    -- set by CT.markSaSi
 W.BREAK = keySet("ze a i ale aby ked kdyz lebo protoze pretoze nebo alebo ci jestli ak jak ako kde kam kedy kdy preco proc co kto kdo kolko kolik ktory ktora ktore ktori ktery kteri kterou ktoru ktoreho ktereho kym nez kdyby keby pokial pokud odkial odkud takze tak zatial zatim az")
 W.ADV = keySet("hned teraz ted potom zajtra dnes vcera rano vecer rychlo skoro neskoro pomaly sam sama sami spolu vonku doma domov tam tu tady hore dole znova zase opat")
 W.SAME = keySet("mailbox npc offline online leader")
@@ -6219,7 +6230,9 @@ local function hasSubject(pair, toks, s, e, v, ev, kind, asks)
     local mb, mk = W.modal(pair, toks, e, v, ev)
     local vkey = mk or toks[v].key
     base = mb or base
-    local intr = W.INTR[base] or isPassive(ev)
+    -- "rozbil meč" = he broke the sword (with sa it is CT.markSaSi's verb)
+    local trans = not mk and CT.saForm and CT.saForm(vkey)
+    local intr = not trans and (W.INTR[base] or isPassive(ev))
     -- "bude mať čas" = will have time: that is not "be"
     local be = base == "be" and not (toks[v + 1] and v < e and (toks[v].key == "bude" or toks[v].key == "nebude") and anyInf(pair, toks[v + 1]))
     for j = s, e do
@@ -6250,7 +6263,8 @@ local function hasSubject(pair, toks, s, e, v, ev, kind, asks)
             elseif strsub(k, 1, 3) == "\3w:" and en and en ~= "" and not r then
                 local _, _, w = strfind(en, "^([%a']+)")
                 w = w or ""
-                if W.HAS_SUBJ[w] or w == "my" or w == "your" or w == "our" or w == "the" then return true end
+                local mine = t.own or trans and j > v
+                if W.HAS_SUBJ[w] or not mine and (w == "my" or w == "your" or w == "our" or w == "the") then return true end
                 if j < v and strfind(" most every all some many a an ", " " .. w .. " ", 1, true) then return true end
             elseif be and j > v and strfind(" vela hodne malo kopa par dost ", " " .. k .. " ", 1, true) then
                 return true
@@ -6268,7 +6282,8 @@ local function hasSubject(pair, toks, s, e, v, ev, kind, asks)
                 local fits = not (g == "they" or g == "he" and (fem and not an or neu) or g == "she" and (neu or not fem and an))
                 local acc = toks[j - 1] and W.ACC[toks[j - 1].key] or toks[v + 1] and W.ACC[toks[v + 1].key] or toks[v - 1] and W.ACC[toks[v - 1].key]
                 if g == "they" and j < v then return true end
-                if be and j > v and neu and CT.getEN(pair).adj[x or ""] then
+                if trans and j > v and not an and not asks and not strfind(pair.lineText or "", "?", 1, true) then -- the object
+                elseif be and j > v and neu and CT.getEN(pair).adj[x or ""] then
                     -- "bolo chladno" = it was cold
                 elseif be and kind ~= "past" and j == v + 1 and j == e and ROLE[x or ""] and not asks and not W.PREP[toks[s].key] and not (toks[s].phrase or strfind(toks[s].key, "^\3w:under")) then
                     -- "je tank" = he is a tank (but "pod stromom je elf" = there is)
@@ -6371,7 +6386,7 @@ local function pronoun(pair, toks, e, v, ev, kind, first, last)
     local L = pair.lemmas
     local g = kind == "past" and pastGender(toks[v].key)
     if g == "they" or kind == 6 then return "they" end
-    if isPassive(ev) then return "it" end
+    if isPassive(ev) and not strfind(toks[v].key, "\3r:be ", 1, true) then return "it" end    -- "hnevá sa" = he is mad
     -- "kúpil som meč, ale bol drahý": the sword was
     if pair.subjObj and last == nil and not first and (base == "be" or W.INTR[base] and not W.HUMAN[base]) then return "it" end
     if g then return g end
@@ -7256,6 +7271,8 @@ local function markWords(pair, toks)
         i = i + 1
     end
     CT.markTwins(pair, toks)
+    -- 0.8.38, Reflexive.lua (a fault in it must never cost the translation)
+    if CT.markSaSi and not pcall(CT.markSaSi, pair, toks) then CT.sasiErrors = (CT.sasiErrors or 0) + 1 end
     CT.markReflexive(pair, toks)
     CT.markAmount(pair, toks)
     CT.markClauses(pair, toks)
@@ -7271,6 +7288,13 @@ end
 
 CT._tokEnglish = function(pair, t) return tokEnglish(pair, t) end
 CT._VK = function(pair, t) return VK(pair, t) end
+-- for Reflexive.lua
+CT._nounOf = nounOf
+CT._nounAdj = function(pair, k)
+    local L = pair.lemmas
+    return adjOnly(L.sk, k) or adjOnly(L.cs, k) or strfind(" ten ta to ti tie moj moja moje ", " " .. k .. " ", 1, true)
+end
+CT._gameNoun = function(pair, t) return GAME_NOUNS[t.key] or GAME_NOUNS[tostring(tokEnglish(pair, t))] end
 local function markAspect(pair, toks)
     pair.durSub = nil
     local habit, dur, refl = false, false, false
@@ -7790,6 +7814,7 @@ translateImpl = function(pair, msg, opts)
             result = strgsub(result, "([Ff]or) an example", "%1 example")
             result = strgsub(result, "approaching to ", "approaching ")
             result = ChatTranslator.fixPreps(result)
+            if CT.fixParticle then result = CT.fixParticle(result) end
             result = strgsub(result, " a (%a+) praise", " %1 praise")
             -- 0.8.28: the word "to write"
             result = strgsub(result, '([Aa]) word "', function(a) return (a == "A" and "The" or "the") .. ' word "' end)

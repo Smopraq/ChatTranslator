@@ -90,7 +90,7 @@ On clients that let addons write to the clipboard directly, the text is copied s
 
 The addon is under two licenses:
 
-- **Program code** (`Compat.lua`, `Core.lua`, `EnGrammar.lua`, `Main.lua`, `UI.lua`, the `.toc` files): [MIT](LICENSE).
+- **Program code** (`Compat.lua`, `Core.lua`, `EnGrammar.lua`, `Main.lua`, `Reflexive.lua`, `UI.lua`, the `.toc` files): [MIT](LICENSE).
 - **Data files** (`ChatTranslator/Data_*.lua`): [Creative Commons Attribution-ShareAlike 4.0](LICENSE-DATA.txt) (CC BY-SA 4.0). If you share or change these files, keep this credit and share them under the same license.
 
 The data files use material from these sources, both licensed CC BY-SA 4.0:
