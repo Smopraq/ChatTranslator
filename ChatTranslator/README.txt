@@ -1,4 +1,4 @@
-ChatTranslator 0.8.36 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.37 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,14 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.37 Missing "he", "she", "it", "they" and "the", Slovak and Czech to English:
+       "bude sa musieť vrátiť" = He will have to return (was "Will have to return"), "umrela na bossovi" = She died on
+       the boss, "trvá to dlho" = It takes a long time, "už odišli" = They already left, "healer nemá manu" = The healer
+       is out of mana, "brat hrá na inom serveri" = My brother plays on another server, "povedz tankovi nech počká" =
+       Tell the tank to wait, "priest to nechce" = The priest doesn't want it (was "Priest it doesn't want"),
+       "tank ešte nie je online" = The tank is not online yet, "mal pravdu" = He was right.
+       With "I" before it nothing is added: "išiel som do mesta a kúpil meč" = I went to town and bought a sword.
+       When nothing in the line tells the gender ("príde zajtra"), it says "he". /reload is enough.
 0.8.36 Word order and questions, Slovak and Czech to English. The sentence is split into question word, subject,
        verb and object and put together in English order:
        "ake mas staty?" = What stats do you have? (was "What do you have stats?"),
