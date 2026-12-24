@@ -156,6 +156,15 @@ ChatTranslator.RegisterPair({
                   "sekúnd", "sekundu", "sekundy", "sec", "sek", "dní", "dni", "dny", "týždeň", "týždne", "týdny" },     -- "you are ready?" -> "are you ready?"
     -- fixes on the English text (Lua patterns, the text is padded with spaces)
     post = {
+        -- 0.8.34: gamer slang: level to 60, on cooldown, how much gold do you have
+        { " he [iI] got (%a+) by ", " i got %1 by " },
+        { " (leveling) on (%d)", " %1 to %2" }, { " (leveled) on (%d)", " %1 to %2" }, { " (level) on (%d)", " %1 to %2" },
+        { " (leveled up) on (%d)", " %1 to %2" }, { " (level up) on (%d)", " %1 to %2" }, { " (leveling up) on (%d)", " %1 to %2" },
+        { " how much do you have (gold)", " how much %1 do you have" }, { " how much do you have (money)", " how much %1 do you have" },
+        { " how much do you have (HP)", " how much %1 do you have" }, { " how much do you have (XP)", " how much %1 do you have" },
+        { " how much do you have (mana)", " how much %1 do you have" }, { " how much do you have (time)", " how much %1 do you have" },
+        { " how much do you have (%a+s)([ %?%.!,]*)$", " how many %1 do you have%2" },
+        { " stole me a (%a+)", " stole my %1" }, { " stole me an (%a+)", " stole my %1" }, { " (doesn't drop) nothing", " %1 anything" }, { " (switch) on ", " %1 to " },
         { " they they ", " they " }, { " (%a+n't %a+) no ", " %1 any " }, { " (didn't %a+) nothing ", " %1 anything " }, { " we we ", " we " },
         { " ([iI]) got up almost ", " %1 got up early " }, { " (wait%a*) on ", " %1 for " }, { " logged in into ", " logged into " },
         { " joined us to the ", " joined us in the " }, { " said me ", " told me " }, { " said you ", " told you " }, { " said him ", " told him " },
@@ -228,6 +237,7 @@ ChatTranslator.RegisterPair({
     -- Words English players type too: never enough on their own to treat a
     -- line as Slovak.
     weak = {
+        "addy", "healy", "stats", "alta", "alty", "hacky", "doty", "dung", "equip", "dot", "racial", "lama", "main", "build", "bug", "classy", "chesty", "patchy", "chesta", "pala", "wipe", "gear", "cd", "kick", "taunt", "spot", "duel", "relog", "alt", "trinket", "healthstone", "cheater", "lock", "respawn", "solo", "op", "discord", "patch",
         "btw", "uc", "stam", "prot", "ctmin", "ctsec", "ctgold", "ctsilver", "ctcopper", "ctx",
         "a", "no", "to", "do", "on", "ok", "tank", "heal", "healer", "dps", "raid", "quest", "loot", "buff",
         "boss", "mob", "pull", "aggro", "wipe", "lol", "haha", "afk", "brb", "gz", "gg", "ty", "thx", "np",
@@ -1178,6 +1188,54 @@ ChatTranslator.RegisterPair({
         ["proti nim"] = "against them", ["k nim"] = "to them", ["proti nemu"] = "against him", ["proti nám"] = "against us", ["proti vám"] = "against you",
         ["spýtaj sa"] = "ask", ["opýtaj sa"] = "ask", ["závisí to od"] = "it depends on", ["závisí to na"] = "it depends on",
         ["baví mě"] = "i enjoy", ["baví ma"] = "i enjoy", ["nebaví mě"] = "i don't enjoy", ["nebaví ma"] = "i don't enjoy",
+        -- 0.8.34: gamer slang (tools/slang)
+        ["ho potká"] = "meets him", ["ju potká"] = "meets her", ["ji potká"] = "meets her", ["ťa potká"] = "meets you", ["tě potká"] = "meets you", ["ma potká"] = "meets me", ["mě potká"] = "meets me", ["sa potká"] = "meets", ["se potká"] = "meets",
+        ["došli mi potky"] = "i ran out of potions", ["došly mi potky"] = "i ran out of potions", ["dať si potku"] = "drink a potion", ["dát si potku"] = "drink a potion",
+        ["hoď si potku"] = "drink a potion", ["daj si potku"] = "drink a potion", ["dej si potku"] = "drink a potion", ["vypi potku"] = "drink a potion",
+        ["došli mi goldy"] = "i ran out of gold", ["došly mi goldy"] = "i ran out of gold",
+        ["udělej televizi"] = "make a portal", ["na offiku"] = "on the official server", ["na ofiku"] = "on the official server", ["na offi"] = "on the official server", ["na ofi"] = "on the official server",
+        ["na freecku"] = "on a private server", ["na free serveri"] = "on a private server", ["na free serveru"] = "on a private server",
+        ["na maine"] = "on my main", ["na mainovi"] = "on my main", ["na maina"] = "to my main", ["na altovi"] = "on my alt", ["na alta"] = "to my alt",
+        ["na cooldowne"] = "on cooldown", ["na cooldownu"] = "on cooldown", ["na cd"] = "on cooldown",
+        ["dostal ban"] = "got banned", ["dostal banán"] = "got banned", ["dostala ban"] = "got banned", ["dostali ban"] = "got banned", ["dostaneš ban"] = "you'll get banned",
+        ["logni se"] = "log in", ["logni sa"] = "log in", ["lognout se"] = "log in", ["lognúť sa"] = "log in",
+        ["dať ban"] = "ban", ["dát ban"] = "ban", ["na dungy"] = "to dungeons", ["na dung"] = "to a dungeon",
+        ["partu na dungeon"] = "a group for a dungeon", ["partu na raid"] = "a group for a raid", ["partu na dung"] = "a group for a dungeon", ["partu na questy"] = "a group for quests",
+        ["je to lama"] = "he's a noob", ["je lama"] = "is a noob", ["si lama"] = "you're a noob", ["jsi lama"] = "you're a noob",
+        ["jsou op"] = "are op", ["sú op"] = "are op", ["je op"] = "is op",
+        ["buguje mi hra"] = "my game is bugging out", ["hra mi buguje"] = "my game is bugging out", ["laguje mi hra"] = "my game is lagging", ["hra mi laguje"] = "my game is lagging",
+        ["čo z neho dropuje"] = "what does he drop", ["co z něj dropuje"] = "what does he drop", ["co z neho dropuje"] = "what does he drop",
+        ["čo z neho padá"] = "what does he drop", ["co z něj padá"] = "what does he drop",
+        ["nechce sa expiť mi"] = "i don't feel like leveling", ["nechce se expit mi"] = "i don't feel like leveling", ["nechce sa mi expiť"] = "i don't feel like leveling", ["nechce se mi expit"] = "i don't feel like leveling", ["nechce sa raidovať mi"] = "i don't feel like raiding", ["nechce se raidovat mi"] = "i don't feel like raiding",
+        ["nechce sa mi raidovať"] = "i don't feel like raiding", ["nechce se mi raidovat"] = "i don't feel like raiding", ["nechce sa raidiť mi"] = "i don't feel like raiding", ["nechce se raidit mi"] = "i don't feel like raiding", ["nechce sa mi raidiť"] = "i don't feel like raiding", ["nechce se mi raidit"] = "i don't feel like raiding",
+        ["nechce sa farmiť mi"] = "i don't feel like farming", ["nechce se farmit mi"] = "i don't feel like farming", ["nechce sa mi farmiť"] = "i don't feel like farming", ["nechce se mi farmit"] = "i don't feel like farming", ["nechce sa levelovať mi"] = "i don't feel like leveling", ["nechce se levelovat mi"] = "i don't feel like leveling",
+        ["nechce sa mi levelovať"] = "i don't feel like leveling", ["nechce se mi levelovat"] = "i don't feel like leveling", ["nechce sa questiť mi"] = "i don't feel like questing", ["nechce se questit mi"] = "i don't feel like questing", ["nechce sa mi questiť"] = "i don't feel like questing", ["nechce se mi questit"] = "i don't feel like questing",
+        ["nechce sa questovať mi"] = "i don't feel like questing", ["nechce se questovat mi"] = "i don't feel like questing", ["nechce sa mi questovať"] = "i don't feel like questing", ["nechce se mi questovat"] = "i don't feel like questing", ["nechce sa grindiť mi"] = "i don't feel like grinding", ["nechce se grindit mi"] = "i don't feel like grinding",
+        ["nechce sa mi grindiť"] = "i don't feel like grinding", ["nechce se mi grindit"] = "i don't feel like grinding", ["nechce sa tankovať mi"] = "i don't feel like tanking", ["nechce se tankovat mi"] = "i don't feel like tanking", ["nechce sa mi tankovať"] = "i don't feel like tanking", ["nechce se mi tankovat"] = "i don't feel like tanking",
+        ["nechce sa healovať mi"] = "i don't feel like healing", ["nechce se healovat mi"] = "i don't feel like healing", ["nechce sa mi healovať"] = "i don't feel like healing", ["nechce se mi healovat"] = "i don't feel like healing", ["nechce sa hrať mi"] = "i don't feel like playing", ["nechce se hrát mi"] = "i don't feel like playing",
+        ["nechce sa mi hrať"] = "i don't feel like playing", ["nechce se mi hrát"] = "i don't feel like playing", ["nechce sa čakať mi"] = "i don't feel like waiting", ["nechce se čekat mi"] = "i don't feel like waiting", ["nechce sa mi čakať"] = "i don't feel like waiting", ["nechce se mi čekat"] = "i don't feel like waiting",
+        ["nechce sa spať mi"] = "i don't feel like sleeping", ["nechce se spát mi"] = "i don't feel like sleeping", ["nechce sa mi spať"] = "i don't feel like sleeping", ["nechce se mi spát"] = "i don't feel like sleeping", ["nechce sa robiť mi"] = "i don't feel like working", ["nechce se dělat mi"] = "i don't feel like working",
+        ["nechce sa mi robiť"] = "i don't feel like working", ["nechce se mi dělat"] = "i don't feel like working", ["nechce sa ísť tam mi"] = "i don't feel like going there", ["nechce se jít tam mi"] = "i don't feel like going there", ["nechce sa mi ísť tam"] = "i don't feel like going there", ["nechce se mi jít tam"] = "i don't feel like going there",
+        ["nechce sa písať mi"] = "i don't feel like writing", ["nechce se psát mi"] = "i don't feel like writing", ["nechce sa mi písať"] = "i don't feel like writing", ["nechce se mi psát"] = "i don't feel like writing", ["raidím"] = "i'm raiding", ["raidujem"] = "i'm raiding",
+        ["raiduju"] = "i'm raiding", ["raidíš"] = "you're raiding", ["raiduješ"] = "you're raiding", ["raidí"] = "is raiding", ["raiduje"] = "is raiding", ["raidíme"] = "we're raiding",
+        ["raidujeme"] = "we're raiding", ["raidíte"] = "you're raiding", ["raidujete"] = "you're raiding", ["raidia"] = "they're raiding", ["raidujú"] = "they're raiding", ["raidujou"] = "they're raiding",
+        ["raidují"] = "they're raiding", ["stackuje sa"] = "stacks", ["sa stackuje"] = "stacks", ["nestackuje sa"] = "doesn't stack", ["sa nestackuje"] = "doesn't stack", ["stackuje se"] = "stacks",
+        ["se stackuje"] = "stacks", ["nestackuje se"] = "doesn't stack", ["se nestackuje"] = "doesn't stack", ["resetuje sa"] = "resets", ["sa resetuje"] = "resets", ["neresetuje sa"] = "doesn't reset",
+        ["sa neresetuje"] = "doesn't reset", ["resetuje se"] = "resets", ["se resetuje"] = "resets", ["neresetuje se"] = "doesn't reset", ["se neresetuje"] = "doesn't reset", ["spawnuje sa"] = "spawns",
+        ["sa spawnuje"] = "spawns", ["nespawnuje sa"] = "doesn't spawn", ["sa nespawnuje"] = "doesn't spawn", ["spawnuje se"] = "spawns", ["se spawnuje"] = "spawns", ["nespawnuje se"] = "doesn't spawn",
+        ["se nespawnuje"] = "doesn't spawn", ["respawnuje sa"] = "respawns", ["sa respawnuje"] = "respawns", ["nerespawnuje sa"] = "doesn't respawn", ["sa nerespawnuje"] = "doesn't respawn", ["respawnuje se"] = "respawns",
+        ["se respawnuje"] = "respawns", ["nerespawnuje se"] = "doesn't respawn", ["se nerespawnuje"] = "doesn't respawn", ["spawnuju"] = "spawn", ["spawnuju sa"] = "spawn", ["sa spawnuju"] = "spawn",
+        ["spawnuju se"] = "spawn", ["se spawnuju"] = "spawn", ["respawnuju"] = "respawn", ["respawnuju sa"] = "respawn", ["sa respawnuju"] = "respawn", ["respawnuju se"] = "respawn",
+        ["se respawnuju"] = "respawn", ["spawnují"] = "spawn", ["spawnují sa"] = "spawn", ["sa spawnují"] = "spawn", ["spawnují se"] = "spawn", ["se spawnují"] = "spawn",
+        ["respawnují"] = "respawn", ["respawnují sa"] = "respawn", ["sa respawnují"] = "respawn", ["respawnují se"] = "respawn", ["se respawnují"] = "respawn", ["nestackuje sa to"] = "it doesn't stack",
+        ["nestackuje se to"] = "it doesn't stack", ["stackuje sa to"] = "it stacks", ["stackuje se to"] = "it stacks", ["dropol mi"] = "i got", ["dropnul mi"] = "i got", ["dropla mi"] = "i got",
+        ["dropli mi"] = "i got", ["dropnula mi"] = "i got", ["dropnuli mi"] = "i got", ["dropnulo mi"] = "i got", ["droplo mi"] = "i got", ["gear"] = "gear",
+        ["cd"] = "CD", ["kick"] = "kick", ["taunt"] = "taunt", ["spot"] = "spot", ["duel"] = "duel", ["relog"] = "relog",
+        ["alt"] = "alt", ["trinket"] = "trinket", ["healthstone"] = "healthstone", ["cheater"] = "cheater", ["respawn"] = "respawn", ["op"] = "op",
+        ["discord"] = "Discord", ["patch"] = "patch", ["bg"] = "bg", ["solo"] = "solo", ["bugnutý"] = "bugged", ["bugnutá"] = "bugged",
+        ["bugnuté"] = "bugged", ["bugnutú"] = "bugged", ["bugnutou"] = "bugged", ["bugnutého"] = "bugged", ["bugnutému"] = "bugged", ["bugnutým"] = "bugged",
+        ["lock"] = "warlock", ["warior"] = "warrior", ["huntr"] = "hunter", ["addonov"] = "addons", ["staty"] = "stats", ["statov"] = "stats",
+        ["zabte"] = "kill",
         -- 0.8.32: diať sa / dít se, smrť
         -- 0.8.33: potka = potion (Czech genitive potek)
         ["potky"] = "potions", ["potiek"] = "potions", ["potek"] = "potions", ["potku"] = "potion", ["potkou"] = "potion", ["koľko potiek"] = "how many potions", ["kolik potek"] = "how many potions", ["vypi"] = "drink", ["potkami"] = "potions",
@@ -1499,9 +1557,22 @@ do
             -- 0.8.22: bolí = hurts (boli = were)
             ["bolí"] = "hurts", ["raný"] = "early", ["raná"] = "early", ["rané"] = "early", ["ranú"] = "early", ["nebolí"] = "doesn't hurt",
             -- 0.8.23: jéj = yay (jej = her), ruší = is disturbing (rusi = Russians), druhí = others
-            ["jéj"] = "yay", ["ruší"] = "is disturbing", ["druhí"] = "others" }) do
+            ["jéj"] = "yay", ["potká"] = "meets", ["nepotká"] = "doesn't meet", ["štáty"] = "states", ["státy"] = "states", ["štátov"] = "states", ["států"] = "states", ["statů"] = "stats", ["ruší"] = "is disturbing", ["druhí"] = "others" }) do
             P.phrases["\3" .. k] = v
             P.accExact[k] = "\3" .. k
         end
+        for k, v in pairs(ChatTranslator.slangAcc) do P.phrases["\3" .. k] = v P.accExact[k] = "\3" .. k end
+        -- "ganknul ma rogun" = I got ganked by a rogue
+        for v, en in pairs({ ganknul = "ganked", gankol = "ganked", ganknol = "ganked", gankoval = "ganked", sapol = "sapped", sapnul = "sapped", zabil = "killed", killnul = "killed", killol = "killed", oneshotol = "one-shotted", oneshotnul = "one-shotted" }) do
+            P.phrases[v .. " ma"] = en .. " me" P.phrases[v .. " me"] = en .. " me"
+            for w, e in pairs({ rogun = "rogue", rogue = "rogue", hunter = "hunter", huntr = "hunter", mag = "mage", mage = "mage", warrior = "warrior", warlock = "warlock", lock = "warlock", priest = "priest", paladin = "paladin", pala = "paladin", druid = "druid", saman = "shaman", hordak = "horde player" }) do
+                for _, m in ipairs({ "ma", "me" }) do
+                    P.phrases[v .. " " .. m .. " " .. w] = "i got " .. en .. " by a " .. e
+                    P.phrases[v .. " " .. m .. " jeden " .. w] = "i got " .. en .. " by a " .. e
+                    P.phrases[v .. " " .. m .. " nejaky " .. w] = "i got " .. en .. " by some " .. e
+                end
+            end
+        end
+        ChatTranslator.slangAcc, ChatTranslator.slangVerbs, ChatTranslator.SlangRows = nil, nil, nil
     end
 end

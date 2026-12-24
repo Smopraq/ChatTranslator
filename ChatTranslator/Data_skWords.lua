@@ -148,6 +148,111 @@ for i = 1, table.getn(A) do
     for j = 1, table.getn(AE) do put(stem .. AE[j], en) end
 end
 
+-- 0.8.34: gamer slang nouns with the forms written out (tools/slang)
+-- "English|plural|singular forms|plural forms"
+ChatTranslator.slangAcc = {}
+local SN = {
+    "potion|potions|potka potke potce|potkách potkama",
+    "DoT|DoTs|dotka dotku dotkou dotke dotce|dotky dotkách dotkami dotkama doty dotov dotů",
+    "HoT|HoTs|hotka hotku hotkou hotke hotce|hotky hotiek hotkách hotkami hotkama hoty hotů",
+    "dps|dps|dpsko dpska dpsku|dpsiek dpsek dpskám dpskami dpskama",
+    "HP|HP|hpčko hpčka hpčku|hpčiek hpček",
+    "NPC|NPCs|npcčko npcčku npcčkom npcčkem|npcčka npcčiek npcček",
+    "add|adds|adda addu addem addovi|addy addi addů addov addům addama addami",
+    "melee|melee|melee|meleečka meleečko meleeci meleeciek",
+    "ranged|ranged|ranged|rangedka rangedko rangeři rangery",
+    "paladin|paladins|palík palíka palíkovi palíkem palíkom pala palu|palíci palíky palíků palíkov",
+    "rogue|rogues|rogun roguna rogunovi rogunu rogunem rogunom rogunka rogunku rogunkou|roguni roguny rogunů rogunov rogunky",
+    "warlock|warlocks|locka lockovi lockem lockom|lockové lockovia locky locků lockov",
+    "mage|mages||mágama mágama",
+    "frost mage|frost mages|frosťák frosťáka frosťáku frosťákem frosťákom|frosťáci frosťáky",
+    "healer|healers|healera healerovi healerem healerom|healové healy healům",
+    "dungeon|dungeons|dung dungu dungem dungom|dungy dungov dungů dungoch dungách",
+    "gear|gear|equip equipu equipom equipem eq gear gearu gearom gearem|",
+    "gem|gems|gem gemu|gemy gemů gemov",
+    "trinket|trinkets|trinket trinketu|trinkety trinketů trinketov",
+    "scroll|scrolls|scroll scrollu|scrolly scrollů scrollov",
+    "healthstone|healthstones|healthstone healthstonu lentilka lentilku lentilkou|healthstony healthstonov healthstonů lentilky",
+    "pattern|patterns|pattern patternu|patterny patternů patternov",
+    "aggro|aggro|aggra agra agru agrem aggrem agrom aggrom|",
+    "cooldown|cooldowns|cooldown cooldownu cooldownom cooldownem|cooldowny cooldownů cooldownov",
+    "CD|CDs|cdčko cdčku|cdčka",
+    "curse|curses|cursu cursa|cursy cursů cursov",
+    "debuff|debuffs|debuff debuffu debuffom debuffem|debuffy debuffů debuffov",
+    "cheat|cheats|cheat cheatu|cheaty cheatů cheatov",
+    "hack|hacks|hack hacku|hacky hacků hackov",
+    "cheater|cheaters|cheater cheatera cheaterovi|cheateři cheateri cheatery cheaterů cheaterov",
+    "ticket|tickets|ticket ticketu|tickety ticketů ticketov",
+    "patch|patches|patch patchu patchi patchom patchem|patche patchy patchů patchov",
+    "event|events|event eventu evente|eventy eventů eventov",
+    "achievement|achievements|achiev achi achievement achievementu|achievementy achievementů achievementov achievy",
+    "build|builds|build buildu|buildy buildů buildov",
+    "official server|official servers|offik offiku ofiku ofi offi|",
+    "private server|private servers|freecko freecku freecka|",
+    "WoW|WoW|wowko wowka wowku wowkem wowkom wowečko wowečka|",
+    "flying mount|flying mounts|líták lítáka lítákem lítákom|lítáky",
+    "AoE|AoE|plošák plošáku plošňák plošňáku|plošáky plošňáky",
+    "bubble|bubbles|bubla bublu bublinka bublinku|bublinky",
+    "innervate|innervates|inervačka inervačku|inervačky",
+    "wipefest|wipefests|wipovačka wipovačku|wipovačky",
+    "class|classes|classa classu classe classou|classy",
+    "racial|racials|racialka racialku|racialky",
+    "random player|random players|randomák randomáka randomákovi randomákem randomákom|randomáci randomáky randomáků randomákov",
+    "boss|bosses|bossák bossáka bossákovi|bossáky bossáci bossákov bossáků bossákách bossovia",
+    "elite|elites|elitka elitku elitkou|elitky elitek elitiek",
+    "enemy|enemies|enemák enemáka|enemáci enemáky enemáků enemákov",
+    "chest|chests|chesta chestu chestou|chesty",
+    "ability|abilities|abilita abilitu abilitka abilitku|abilitky abilit",
+    "GM|GMs|gmko gmku gmkom gmkem|gmka gmkov",
+    "noob|noobs|lama lamu lamer lamera noobík noobíka|lamy lameři lameri noobíci noobíky",
+    "main|main|main maina mainu mainovi mainom mainem|",
+    "alt|alts|alt alta altu altovi altom altem altku|alty altov altů",
+    "offspec|offspecs|offspec offspecu ofspec|",
+    "twink|twinks|twink twinka twinkovi|twinky twinkov twinků",
+    "gamer|gamers|pařan pařana|pařani pařani pařany",
+    "expansion|expansions|datadisk datadisku datadiskom datadiskem|datadisky datadisků datadiskov",
+    "online game|online games|onlajnovka onlajnovku|onlajnovky",
+    "feature|features|fičura fičuru|fičury",
+    "level|levels|lvlu lvla lvlom lvlem|lvlů lvlov lvlech lvloch",
+    "XP|XP|expy expov expů expa xpčka|",
+    "lane|lanes|lajna lajnu lajne lajně|lajny",
+    "wipe|wipes|wipu wipe wipem|wipy wipů wipov",
+    "pull|pulls|pull pullu|pully pullů pullov pullech pulloch",
+    "stun|stuns|stun stunu stunom|stuny stunů stunov",
+    "trainer|trainers|trainera trainerovi|trainery trainerů trainerov",
+    "ban|bans|ban banu|bany banů banov",
+    "raid|raids||raidech",
+    "bug|bugs||bugi",
+}
+for i = 1, table.getn(SN) do
+    local _, _, en, pl, sf, pf = string.find(SN[i], "^(.-)|(.-)|(.-)|(.*)$")
+    for w in ChatTranslator.gfind(sf, "%S+") do put(w, en) end
+    if string.find(en, "^%l+$") then put(en, en) put(pl, pl) end
+    for w in ChatTranslator.gfind(pf, "%S+") do
+        put(w, pl)
+        -- Czech -ů is plural, unaccented -u singular (gemů / gemu)
+        if string.find(w, "ů$") then ChatTranslator.slangAcc[w] = pl end
+    end
+end
+-- and what the slang verbs make: farmenie / farmení = farming, nerfnutý =
+-- nerfed; Czech "-li" past next to "-nuli" (nerfli) and Slovak "-nul" (killnul)
+for i = 1, table.getn(ChatTranslator.slangVerbs) do
+    local _, _, r, ty, b, pt, ing = string.find(ChatTranslator.slangVerbs[i], "^(.-)|(.-)|(.-)|(.-)|(.*)$")
+    local function noun(x) for _, e in ipairs({ "ie", "ia", "iu", "ím", "í" }) do put(x .. e, ing) end end
+    local function adj(x) for _, e in ipairs({ "ý", "á", "é", "ú", "ou", "í", "ého", "ému", "ým", "ej", "ých" }) do put(x .. e, pt) end end
+    -- the English words themselves, so "decurse" is not read as a typo
+    for _, w in ipairs({ b, b .. "s", b .. "es", pt, ing }) do if not string.find(w, " ") then put(string.lower(w), w) end end
+    if string.find(ty, "u") then noun(r .. "ovan") noun(r .. "ován") adj(r .. "ovan") end
+    if string.find(ty, "i") then noun(r .. "en") adj(r .. "en") end
+    if string.find(ty, "n") then adj(r .. "nut") end
+end
+-- English words that would be taken for a typo of the words above
+for w in ChatTranslator.gfind("stats solo solos banners killin stella marina maxine castillo naina sloane", "%S+") do put(w, w) end
+for _, r in ipairs({ "farm", "grind", "quest", "level", "tank", "heal", "loot", "buff", "kit", "summon", "craft" }) do
+    local ing = ({ quest = "questing", kit = "kiting" })[r] or (r .. "ing")
+    for _, e in ipairs({ "ie", "ia", "iu", "ím", "í" }) do put(r .. "en" .. e, ing) put(r .. "ovan" .. e, ing) put(r .. "ován" .. e, ing) end
+end
+
 -- the same nouns and adjectives as dictionary forms, for the word-form
 -- engine in Core.lua (possessives: bratov meč = brother's sword)
 local NOM = { m = "", ma = "", f = "a", n = "o" }

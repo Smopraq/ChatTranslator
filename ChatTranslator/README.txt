@@ -1,4 +1,4 @@
-ChatTranslator 0.8.33 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.34 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,11 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.34 Slovak and Czech gamer slang, every form with and without accents: 96 verb stems (expiť, raidovať, castiť,
+       ganknúť, respawnúť, stackovať, killnúť, nerfnúť, naaggrovať, lognúť, skipnúť ...) and 71 nouns (dotka = DoT,
+       dpsko, addy, gear / equip, goldy, dungy, cooldown, main, alt, lama = noob, líták = flying mount ...).
+       "ganknul ma rogun" = I got ganked by a rogue (was "Tanked me rogun"), "kde expis?" = Where are you leveling?
+       Words that were read wrong: ganknúť (was tank), chesta (was road), castujem (was regale). /reload is enough.
 0.8.33 "az mi mailbox vypise 404 z 900 potiek cca" = "Until the mailbox shows me around 404 of 900 potions"
        (was "Until me mailbox bank statement 404 from 900 potiek cca"). In general: mi / ti / ma ... before
        a named subject goes after the verb, "až / kým / keď" + future = until / when he comes,

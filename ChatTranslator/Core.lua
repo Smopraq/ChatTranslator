@@ -2077,7 +2077,7 @@ local PREP_NONE = wordSet("of until till per")
 -- places and words that take no article after a preposition
 local NOART = wordSet("quarter half home town school work bed time lunch dinner breakfast night midnight morning evening "
     .. "noon today tomorrow yesterday tonight church class court sea hand foot fire mind line hold sale stock "
-    .. "half fun use place order care charge chat mail phone email whisper level lvl")
+    .. "half fun use place order care charge chat mail phone email whisper level lvl cooldown")
 -- uncountable: no "a"
 local UNCOUNT = wordSet("hundred thousand million dozen shopping fishing hunting mushroom gold silver copper money xp exp experience loot gear armor armour cloth leather ore wool "
     .. "silk linen mageweave runecloth water food help work damage health mana fun luck advice information "
@@ -2092,7 +2092,7 @@ local EXTRA_VERBS = wordSet("have has had get got go went come came need want ma
     .. "help heal tank run walk fly ride sit stand wait look looking going coming doing playing waiting is are was "
     .. "were be been am do does did can could will would should must may might let lets join invite trade loot "
     .. "pull wipe farm craft lost lose win won fight attack call called")
-local ADJ_EXTRA = wordSet("new old good bad nice big small great best better worse worst long short high low strong "
+local ADJ_EXTRA = wordSet("bugged new old good bad nice big small great best better worse worst long short high low strong "
     .. "weak fast slow cheap expensive rare epic blue green purple full empty free whole huge enormous dark hard "
     .. "easy heavy dead alive ready real true main quick little cool fine dried strange random last next first "
     .. "only single same other own french")
@@ -2105,6 +2105,7 @@ local STOPN = wordSet("i you he she it we they me him her us them this that ther
 local GAME_NOUNS = wordSet("movie buff healer tank boss quest raid dungeon group guild mount item weapon sword shield helmet "
     .. "bag reward bank inn instance party player character pet trainer vendor merchant key horse wolf cave forest "
     .. "town city road way auction house mob elite drop recipe potion flask scroll ring necklace bow staff "
+    .. "trinket healthstone debuff ticket event class noob gm lane "
     .. "wand dagger mace axe spell skill talent level zone portal boat ship zeppelin")
 -- nouns that are nearly always "the" after a verb: killed the boss
 local DEF_PREF = wordSet("boss way road key door room bank inn raid world server game end rest password account flag")
@@ -2165,6 +2166,8 @@ local function englishSets(pair)
     for w in pairs(ADJ_EXTRA) do EN.adj[w] = true; EN.noun[w] = nil end
     for p, b in pairs(CT.englishBase or {}) do EN.verb[p] = true; EN.verb[b] = true end
     for w in pairs(EXTRA_VERBS) do EN.verb[w] = true end
+    -- 0.8.34: mostly nouns in chat (going to the raid)
+    EN.verb.raid, EN.verb.enchant = nil, nil
 
     -- glosses like "killed", "sold" are verbs here, not adjectives
     for w in pairs(EN.adj) do
@@ -2890,7 +2893,9 @@ do
         "carry=carrying chase=chasing ride=riding fly=flying listen=listening study=studying send=sending " ..
         "invite=inviting teach=teaching repair=repairing fix=fixing wash=washing buff=buffing summon=summoning " ..
         "swim=swimming walk=walking hunt=hunting mine=mining skin=skinning dance=dancing shoot=shooting " ..
-        "drive=driving chat=chatting stream=streaming record=recording upgrade=upgrading call=calling lag=lagging kite=kiting bake=baking"
+        "drive=driving chat=chatting stream=streaming record=recording upgrade=upgrading call=calling lag=lagging kite=kiting bake=baking " ..
+        -- 0.8.34: gamer slang
+        "cast=casting decurse=decursing silence=silencing sheep=sheeping spawn=spawning respawn=respawning damage=damaging enrage=enraging reset=resetting equip=equipping shackle=shackling growl=growling aggro=aggroing feed=feeding gank=ganking afk=afking cheat=cheating relog=relogging switch=switching roleplay=roleplaying progress=progressing troll=trolling join=joining whisper=whispering skip=skipping inspect=inspecting delete=deleting interrupt=interrupting slow=slowing sap=sapping assist=assisting dismount=dismounting regroup=regrouping zerg=zerging solo=soloing"
     for b, g in gfind(list, "(%a+)=(%a+)") do PROG[b] = g end
     PROG["look for"] = "looking for"
     for b in pairs(PROG) do PROG3[en3(b)] = b end

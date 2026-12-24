@@ -347,8 +347,8 @@ local V = {
 {"healnout",{"healnu","healneš","healne","healneme","healnete","healnou"},nil,"healnul",{"heal","heals","healed"},pastF="healnula",pastPl="healnuli",perf=true,imp="healni"},
 {"buffnout",{"buffnu","buffneš","buffne","buffneme","buffnete","buffnou"},nil,"buffnul",{"buff","buffs","buffed"},pastF="buffnula",pastPl="buffnuli",perf=true,imp="buffni"},
 {"rollnout",{"rollnu","rollneš","rollne","rollneme","rollnete","rollnou"},nil,"rollnul",{"roll","rolls","rolled"},pastF="rollnula",pastPl="rollnuli",perf=true,imp="rollni"},
-{"dispelnout",{"dispelnu","dispelneš","dispelne","dispelneme","dispelnete","dispelnou"},nil,"dispelnul",{"dispel","dispels","dispeled"},pastF="dispelnula",pastPl="dispelnuli",perf=true,imp="dispelni"},
-{"dispellnout",{"dispellnu","dispellneš","dispellne","dispellneme","dispellnete","dispellnou"},nil,"dispellnul",{"dispel","dispels","dispeled"},pastF="dispellnula",pastPl="dispellnuli",perf=true,imp="dispellni"},
+{"dispelnout",{"dispelnu","dispelneš","dispelne","dispelneme","dispelnete","dispelnou"},nil,"dispelnul",{"dispel","dispels","dispelled"},pastF="dispelnula",pastPl="dispelnuli",perf=true,imp="dispelni"},
+{"dispellnout",{"dispellnu","dispellneš","dispellne","dispellneme","dispellnete","dispellnou"},nil,"dispellnul",{"dispel","dispels","dispelled"},pastF="dispellnula",pastPl="dispellnuli",perf=true,imp="dispellni"},
 {"invnout",{"invnu","invneš","invne","invneme","invnete","invnou"},nil,"invnul",{"invite","invites","invited"},pastF="invnula",pastPl="invnuli",perf=true,imp="invni"},
 {"invitnout",{"invitnu","invitneš","invitne","invitneme","invitnete","invitnou"},nil,"invitnul",{"invite","invites","invited"},pastF="invitnula",pastPl="invitnuli",perf=true,imp="invitni"},
 {"resnout",{"resnu","resneš","resne","resneme","resnete","resnou"},nil,"resnul",{"res","reses","resed"},pastF="resnula",pastPl="resnuli",perf=true,imp="resni"},
@@ -358,9 +358,9 @@ local V = {
 {"portnout",{"portnu","portneš","portne","portneme","portnete","portnou"},nil,"portnul",{"port","ports","ported"},pastF="portnula",pastPl="portnuli",perf=true,imp="portni"},
 {"tradnout",{"tradnu","tradneš","tradne","tradneme","tradnete","tradnou"},nil,"tradnul",{"trade","trades","traded"},pastF="tradnula",pastPl="tradnuli",perf=true,imp="tradni"},
 {"tauntnout",{"tauntnu","tauntneš","tauntne","tauntneme","tauntnete","tauntnou"},nil,"tauntnul",{"taunt","taunts","taunted"},pastF="tauntnula",pastPl="tauntnuli",perf=true,imp="tauntni"},
-{"relognout",{"relognu","relogneš","relogne","relogneme","relognete","relognou"},nil,"relognul",{"relog","relogs","reloged"},pastF="relognula",pastPl="relognuli",perf=true,imp="relogni"},
+{"relognout",{"relognu","relogneš","relogne","relogneme","relognete","relognou"},nil,"relognul",{"relog","relogs","relogged"},pastF="relognula",pastPl="relognuli",perf=true,imp="relogni"},
 {"critnout",{"critnu","critneš","critne","critneme","critnete","critnou"},nil,"critnul",{"crit","crits","critted"},pastF="critnula",pastPl="critnuli",perf=true,imp="critni"},
-{"oneshotnout",{"oneshotnu","oneshotneš","oneshotne","oneshotneme","oneshotnete","oneshotnou"},nil,"oneshotnul",{"one-shot","one-shots","one-shoted"},pastF="oneshotnula",pastPl="oneshotnuli",perf=true,imp="oneshotni"},
+{"oneshotnout",{"oneshotnu","oneshotneš","oneshotne","oneshotneme","oneshotnete","oneshotnou"},nil,"oneshotnul",{"one-shot","one-shots","one-shotted"},pastF="oneshotnula",pastPl="oneshotnuli",perf=true,imp="oneshotni"},
 {"wipnout",{"wipnu","wipneš","wipne","wipneme","wipnete","wipnou"},nil,"wipnul",{"wipe","wipes","wiped"},pastF="wipnula",pastPl="wipnuli",perf=true,imp="wipni"},
 {"drinknout",{"drinknu","drinkneš","drinkne","drinkneme","drinknete","drinknou"},nil,"drinknul",{"drink","drinks","drank"},pastF="drinknula",pastPl="drinknuli",perf=true,imp="drinkni"},
 {"rebuffnout",{"rebuffnu","rebuffneš","rebuffne","rebuffneme","rebuffnete","rebuffnou"},nil,"rebuffnul",{"rebuff","rebuffs","rebuffed"},pastF="rebuffnula",pastPl="rebuffnuli",perf=true,imp="rebuffni"},
@@ -377,11 +377,11 @@ local V = {
 {"tradovat",{"traduju","traduješ","traduje","tradujeme","tradujete","tradujou"},nil,"tradoval",{"trade","trades","traded"},pastF="tradovala",pastPl="tradovali",imp="traduj"},
 {"invitovat",{"invituju","invituješ","invituje","invitujeme","invitujete","invitujou"},nil,"invitoval",{"invite","invites","invited"},pastF="invitovala",pastPl="invitovali",imp="invituj"},
 {"resovat",{"resuju","resuješ","resuje","resujeme","resujete","resujou"},nil,"resoval",{"res","reses","resed"},pastF="resovala",pastPl="resovali",imp="resuj"},
-{"dispelovat",{"dispeluju","dispeluješ","dispeluje","dispelujeme","dispelujete","dispelujou"},nil,"dispeloval",{"dispel","dispels","dispeled"},pastF="dispelovala",pastPl="dispelovali",imp="dispeluj"},
+{"dispelovat",{"dispeluju","dispeluješ","dispeluje","dispelujeme","dispelujete","dispelujou"},nil,"dispeloval",{"dispel","dispels","dispelled"},pastF="dispelovala",pastPl="dispelovali",imp="dispeluj"},
 {"tauntovat",{"tauntuju","tauntuješ","tauntuje","tauntujeme","tauntujete","tauntujou"},nil,"tauntoval",{"taunt","taunts","taunted"},pastF="tauntovala",pastPl="tauntovali",imp="tauntuj"},
 {"wipovat",{"wipuju","wipuješ","wipuje","wipujeme","wipujete","wipujou"},nil,"wipoval",{"wipe","wipes","wiped"},pastF="wipovala",pastPl="wipovali",imp="wipuj"},
 {"stunovat",{"stunuju","stunuješ","stunuje","stunujeme","stunujete","stunujou"},nil,"stunoval",{"stun","stuns","stunned"},pastF="stunovala",pastPl="stunovali",imp="stunuj"},
-{"relogovat",{"reloguju","reloguješ","reloguje","relogujeme","relogujete","relogujou"},nil,"relogoval",{"relog","relogs","reloged"},pastF="relogovala",pastPl="relogovali",imp="reloguj"},
+{"relogovat",{"reloguju","reloguješ","reloguje","relogujeme","relogujete","relogujou"},nil,"relogoval",{"relog","relogs","relogged"},pastF="relogovala",pastPl="relogovali",imp="reloguj"},
 {"grindit",{"grindím","grindíš","grindí","grindíme","grindíte","grindí"},nil,"grindil",{"grind","grinds","grinded"},pastF="grindila",pastPl="grindili",imp="grind"},
 {"questit",{"questím","questíš","questí","questíme","questíte","questí"},nil,"questil",{"quest","quests","quested"},pastF="questila",pastPl="questili",imp="quest"},
 {"levelit",{"levelím","levelíš","levelí","levelíme","levelíte","levelí"},nil,"levelil",{"level","levels","leveled"},pastF="levelila",pastPl="levelili",imp="level"},
@@ -389,6 +389,9 @@ local V = {
 {"craftit",{"craftím","craftíš","craftí","craftíme","craftíte","craftí"},nil,"craftil",{"craft","crafts","crafted"},pastF="craftila",pastPl="craftili",imp="craft"},
 }
 local CT = ChatTranslator
+-- 0.8.34: gamer slang verbs (list and SlangRows are in Data_skVerbs.lua)
+CT.SlangRows(V, true)
+table.insert(V, { "tikat", { "tikám", "tikáš", "tiká", "tikáme", "tikáte", "tikají" }, nil, "tikal", { "tick", "ticks", "ticked" }, pastF = "tikala", pastPl = "tikali" })
 local out, info = {}, {}
 CT.ExpandVerbs(V, out, info)
 -- kept apart from the Slovak forms: Core adds them where Slovak has no

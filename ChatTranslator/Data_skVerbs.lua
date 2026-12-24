@@ -353,8 +353,8 @@ local V = {
     { "healnúť", { "healnem", "healneš", "healne", "healneme", "healnete", "healnú" }, nil, "healol", {"heal","heals","healed"}, perf = true, pastF = "healla", pastPl = "healli", imp = "healni" },
     { "buffnúť", { "buffnem", "buffneš", "buffne", "buffneme", "buffnete", "buffnú" }, nil, "buffol", {"buff","buffs","buffed"}, perf = true, pastF = "buffla", pastPl = "buffli", imp = "buffni" },
     { "rollnúť", { "rollnem", "rollneš", "rollne", "rollneme", "rollnete", "rollnú" }, nil, "rollol", {"roll","rolls","rolled"}, perf = true, pastF = "rollla", pastPl = "rollli", imp = "rollni" },
-    { "dispelnúť", { "dispelnem", "dispelneš", "dispelne", "dispelneme", "dispelnete", "dispelnú" }, nil, "dispelol", {"dispel","dispels","dispeled"}, perf = true, pastF = "dispella", pastPl = "dispelli", imp = "dispelni" },
-    { "dispellnúť", { "dispellnem", "dispellneš", "dispellne", "dispellneme", "dispellnete", "dispellnú" }, nil, "dispellol", {"dispel","dispels","dispeled"}, perf = true, pastF = "dispellla", pastPl = "dispellli", imp = "dispellni" },
+    { "dispelnúť", { "dispelnem", "dispelneš", "dispelne", "dispelneme", "dispelnete", "dispelnú" }, nil, "dispelol", {"dispel","dispels","dispelled"}, perf = true, pastF = "dispella", pastPl = "dispelli", imp = "dispelni" },
+    { "dispellnúť", { "dispellnem", "dispellneš", "dispellne", "dispellneme", "dispellnete", "dispellnú" }, nil, "dispellol", {"dispel","dispels","dispelled"}, perf = true, pastF = "dispellla", pastPl = "dispellli", imp = "dispellni" },
     { "invnúť", { "invnem", "invneš", "invne", "invneme", "invnete", "invnú" }, nil, "invol", {"invite","invites","invited"}, perf = true, pastF = "invla", pastPl = "invli", imp = "invni" },
     { "invitnúť", { "invitnem", "invitneš", "invitne", "invitneme", "invitnete", "invitnú" }, nil, "invitol", {"invite","invites","invited"}, perf = true, pastF = "invitla", pastPl = "invitli", imp = "invitni" },
     { "resnúť", { "resnem", "resneš", "resne", "resneme", "resnete", "resnú" }, nil, "resol", {"res","reses","resed"}, perf = true, pastF = "resla", pastPl = "resli", imp = "resni" },
@@ -364,9 +364,9 @@ local V = {
     { "portnúť", { "portnem", "portneš", "portne", "portneme", "portnete", "portnú" }, nil, "portol", {"port","ports","ported"}, perf = true, pastF = "portla", pastPl = "portli", imp = "portni" },
     { "tradnúť", { "tradnem", "tradneš", "tradne", "tradneme", "tradnete", "tradnú" }, nil, "tradol", {"trade","trades","traded"}, perf = true, pastF = "tradla", pastPl = "tradli", imp = "tradni" },
     { "tauntnúť", { "tauntnem", "tauntneš", "tauntne", "tauntneme", "tauntnete", "tauntnú" }, nil, "tauntol", {"taunt","taunts","taunted"}, perf = true, pastF = "tauntla", pastPl = "tauntli", imp = "tauntni" },
-    { "relognúť", { "relognem", "relogneš", "relogne", "relogneme", "relognete", "relognú" }, nil, "relogol", {"relog","relogs","reloged"}, perf = true, pastF = "relogla", pastPl = "relogli", imp = "relogni" },
+    { "relognúť", { "relognem", "relogneš", "relogne", "relogneme", "relognete", "relognú" }, nil, "relogol", {"relog","relogs","relogged"}, perf = true, pastF = "relogla", pastPl = "relogli", imp = "relogni" },
     { "critnúť", { "critnem", "critneš", "critne", "critneme", "critnete", "critnú" }, nil, "critol", {"crit","crits","critted"}, perf = true, pastF = "critla", pastPl = "critli", imp = "critni" },
-    { "oneshotnúť", { "oneshotnem", "oneshotneš", "oneshotne", "oneshotneme", "oneshotnete", "oneshotnú" }, nil, "oneshotol", {"one-shot","one-shots","one-shoted"}, perf = true, pastF = "oneshotla", pastPl = "oneshotli", imp = "oneshotni" },
+    { "oneshotnúť", { "oneshotnem", "oneshotneš", "oneshotne", "oneshotneme", "oneshotnete", "oneshotnú" }, nil, "oneshotol", {"one-shot","one-shots","one-shotted"}, perf = true, pastF = "oneshotla", pastPl = "oneshotli", imp = "oneshotni" },
     { "wipnúť", { "wipnem", "wipneš", "wipne", "wipneme", "wipnete", "wipnú" }, nil, "wipol", {"wipe","wipes","wiped"}, perf = true, pastF = "wipla", pastPl = "wipli", imp = "wipni" },
     { "drinknúť", { "drinknem", "drinkneš", "drinkne", "drinkneme", "drinknete", "drinknú" }, nil, "drinkol", {"drink","drinks","drank"}, perf = true, pastF = "drinkla", pastPl = "drinkli", imp = "drinkni" },
     { "rebuffnúť", { "rebuffnem", "rebuffneš", "rebuffne", "rebuffneme", "rebuffnete", "rebuffnú" }, nil, "rebuffol", {"rebuff","rebuffs","rebuffed"}, perf = true, pastF = "rebuffla", pastPl = "rebuffli", imp = "rebuffni" },
@@ -382,11 +382,11 @@ local V = {
     { "tradovať", { "tradujem", "traduješ", "traduje", "tradujeme", "tradujete", "tradujú" }, nil, "tradoval", {"trade","trades","traded"}, pastF = "tradovala", pastPl = "tradovali", imp = "traduj" },
     { "invitovať", { "invitujem", "invituješ", "invituje", "invitujeme", "invitujete", "invitujú" }, nil, "invitoval", {"invite","invites","invited"}, pastF = "invitovala", pastPl = "invitovali", imp = "invituj" },
     { "resovať", { "resujem", "resuješ", "resuje", "resujeme", "resujete", "resujú" }, nil, "resoval", {"res","reses","resed"}, pastF = "resovala", pastPl = "resovali", imp = "resuj" },
-    { "dispelovať", { "dispelujem", "dispeluješ", "dispeluje", "dispelujeme", "dispelujete", "dispelujú" }, nil, "dispeloval", {"dispel","dispels","dispeled"}, pastF = "dispelovala", pastPl = "dispelovali", imp = "dispeluj" },
+    { "dispelovať", { "dispelujem", "dispeluješ", "dispeluje", "dispelujeme", "dispelujete", "dispelujú" }, nil, "dispeloval", {"dispel","dispels","dispelled"}, pastF = "dispelovala", pastPl = "dispelovali", imp = "dispeluj" },
     { "tauntovať", { "tauntujem", "tauntuješ", "tauntuje", "tauntujeme", "tauntujete", "tauntujú" }, nil, "tauntoval", {"taunt","taunts","taunted"}, pastF = "tauntovala", pastPl = "tauntovali", imp = "tauntuj" },
     { "wipovať", { "wipujem", "wipuješ", "wipuje", "wipujeme", "wipujete", "wipujú" }, nil, "wipoval", {"wipe","wipes","wiped"}, pastF = "wipovala", pastPl = "wipovali", imp = "wipuj" },
     { "stunovať", { "stunujem", "stunuješ", "stunuje", "stunujeme", "stunujete", "stunujú" }, nil, "stunoval", {"stun","stuns","stunned"}, pastF = "stunovala", pastPl = "stunovali", imp = "stunuj" },
-    { "relogovať", { "relogujem", "reloguješ", "reloguje", "relogujeme", "relogujete", "relogujú" }, nil, "relogoval", {"relog","relogs","reloged"}, pastF = "relogovala", pastPl = "relogovali", imp = "reloguj" },
+    { "relogovať", { "relogujem", "reloguješ", "reloguje", "relogujeme", "relogujete", "relogujú" }, nil, "relogoval", {"relog","relogs","relogged"}, pastF = "relogovala", pastPl = "relogovali", imp = "reloguj" },
     { "grindiť", { "grindím", "grindíš", "grindí", "grindíme", "grindíte", "grindia" }, nil, "grindil", {"grind","grinds","grinded"}, pastF = "grindila", pastPl = "grindili", imp = "grind" },
     { "questiť", { "questím", "questíš", "questí", "questíme", "questíte", "questia" }, nil, "questil", {"quest","quests","quested"}, pastF = "questila", pastPl = "questili", imp = "quest" },
     { "leveliť", { "levelím", "levelíš", "levelí", "levelíme", "levelíte", "levelia" }, nil, "levelil", {"level","levels","leveled"}, pastF = "levelila", pastPl = "levelili", imp = "level" },
@@ -514,6 +514,142 @@ for n = 1, table.getn(V) do
 end
 end
 ChatTranslator.ExpandVerbs = expandVerbs
+
+-- 0.8.34: gamer slang verbs, English word + Slovak / Czech ending (tools/slang).
+-- "stem|types|English|past|-ing"; types: n = -núť / -nout, u = -ovať / -ovat,
+-- i = -iť / -it, p = always perfective (vyexpím = I'll level up)
+ChatTranslator.slangVerbs = {
+    "exp|i|level|leveled|leveling",
+    "naexp|ip|level up|leveled up|leveling up",
+    "vyexp|ip|level up|leveled up|leveling up",
+    "doexp|ip|finish leveling|finished leveling|finishing leveling",
+    "lvl|u|level|leveled|leveling",
+    "raid|iu|raid|raided|raiding",
+    "zaraid|iup|raid|raided|raiding",
+    "cast|inu|cast|cast|casting",
+    "kást|i|cast|cast|casting",
+    "decurs|nu|decurse|decursed|decursing",
+    "silenc|nu|silence|silenced|silencing",
+    "ovc|u|sheep|sheeped|sheeping",
+    "sheep|u|sheep|sheeped|sheeping",
+    "kick|u|kick|kicked|kicking",
+    "stack|nu|stack|stacked|stacking",
+    "nastack|up|stack|stacked|stacking",
+    "spaw|n|spawn|spawned|spawning",
+    "spawn|u|spawn|spawned|spawning",
+    "respaw|n|respawn|respawned|respawning",
+    "respawn|u|respawn|respawned|respawning",
+    "dmg|u|damage|damaged|damaging",
+    "dpsk|u|dps|dpsed|dpsing",
+    "plošn|i|AoE|AoEd|AoEing",
+    "enrag|n|enrage|enraged|enraging",
+    "charg|nu|charge|charged|charging",
+    "hit|nu|hit|hit|hitting",
+    "resist|nu|resist|resisted|resisting",
+    "reset|n|reset|reset|resetting",
+    "vyreset|nup|reset|reset|resetting",
+    "bugg|n|bug out|bugged out|bugging out",
+    "bug|nu|bug out|bugged out|bugging out",
+    "equip|n|equip|equipped|equipping",
+    "gem|u|gem|gemmed|gemming",
+    "socket|u|socket|socketed|socketing",
+    "enchant|niu|enchant|enchanted|enchanting",
+    "skill|u|skill up|skilled up|skilling up",
+    "vyskill|up|skill up|skilled up|skilling up",
+    "kill|nu|kill|killed|killing",
+    "pokill|up|kill|killed|killing",
+    "shackl|nu|shackle|shackled|shackling",
+    "growl|nu|growl|growled|growling",
+    "aggr|nu|aggro|aggroed|aggroing",
+    "agr|nu|aggro|aggroed|aggroing",
+    "naaggr|up|aggro|aggroed|aggroing",
+    "naagr|up|aggro|aggroed|aggroing",
+    "rush|nu|rush|rushed|rushing",
+    "feed|u|feed|fed|feeding",
+    "gank|nu|gank|ganked|ganking",
+    "pick|n|pick|picked|picking",
+    "afk|u|afk|afked|afking",
+    "ban|nu|ban|banned|banning",
+    "zaban|up|ban|banned|banning",
+    "nerf|nu|nerf|nerfed|nerfing",
+    "cheat|u|cheat|cheated|cheating",
+    "log|nu|log in|logged in|logging in",
+    "nalog|up|log in|logged in|logging in",
+    "odlog|up|log out|logged out|logging out",
+    "prelog|n|relog|relogged|relogging",
+    "přelog|n|relog|relogged|relogging",
+    "switch|nu|switch|switched|switching",
+    "roleplay|u|roleplay|roleplayed|roleplaying",
+    "progres|u|progress|progressed|progressing",
+    "progress|u|progress|progressed|progressing",
+    "fajt|i|fight|fought|fighting",
+    "hotk|u|put HoTs on|put HoTs on|putting HoTs on",
+    "troll|u|troll|trolled|trolling",
+    "trol|u|troll|trolled|trolling",
+    "tag|n|tag|tagged|tagging",
+    "lasthit|u|last-hit|last-hit|last-hitting",
+    "ping|nu|ping|pinged|pinging",
+    "drop|n|drop|dropped|dropping",
+    "bind|n|bind|bound|binding",
+    "link|nu|link|linked|linking",
+    "join|nu|join|joined|joining",
+    "joinn|n|join|joined|joining",
+    "whisp|n|whisper|whispered|whispering",
+    "whisper|u|whisper|whispered|whispering",
+    "wisp|n|whisper|whispered|whispering",
+    "skip|nu|skip|skipped|skipping",
+    "sell|n|sell|sold|selling",
+    "inspect|nu|inspect|inspected|inspecting",
+    "delet|n|delete|deleted|deleting",
+    "craft|n|craft|crafted|crafting",
+    "interrupt|nu|interrupt|interrupted|interrupting",
+    "root|n|root|rooted|rooting",
+    "slow|n|slow|slowed|slowing",
+    "sap|n|sap|sapped|sapping",
+    "assist|nu|assist|assisted|assisting",
+    "summon|n|summon|summoned|summoning",
+    "mount|n|mount up|mounted up|mounting up",
+    "dismount|n|dismount|dismounted|dismounting",
+    "grup|n|group up|grouped up|grouping up",
+    "regrup|n|regroup|regrouped|regrouping",
+    "zerg|nu|zerg|zerged|zerging",
+    "sol|nu|solo|soloed|soloing",
+    "duel|nu|duel|dueled|dueling",
+}
+-- turns them into rows of V. cz = Czech endings
+function ChatTranslator.SlangRows(V, cz)
+    local function add(row) table.insert(V, row) end
+    for i = 1, table.getn(ChatTranslator.slangVerbs) do
+        local _, _, r, ty, b, pt = string.find(ChatTranslator.slangVerbs[i], "^(.-)|(.-)|(.-)|(.-)|")
+        -- log in -> logs in, rush -> rushes
+        local _, _, h, t = string.find(b, "^(%S+)(.*)$")
+        local s3 = h .. ((string.find(h, "[sx]$") or string.find(h, "[cs]h$")) and "es" or "s") .. t
+        if h == "dps" then s3 = "dpses" end
+        local en, perf = { b, s3, pt }, string.find(ty, "p") and true or nil
+        local function forms(e) local f = {} for j = 1, 6 do f[j] = r .. e[j] end return f end
+        if string.find(ty, "n") then
+            local l = r .. (string.find(r, "l$") and "" or "l")
+            if cz then
+                add({ r .. "nout", forms({ "nu", "neš", "ne", "neme", "nete", "nou" }), nil, r .. "nul", en, perf = true, pastF = r .. "nula", pastPl = r .. "nuli", imp = r .. "ni" })
+            else
+                add({ r .. "núť", forms({ "nem", "neš", "ne", "neme", "nete", "nú" }), nil, r .. "ol", en, perf = true, pastF = l .. "a", pastPl = l .. "i", imp = r .. "ni" })
+            end
+        end
+        if string.find(ty, "u") then
+            local e = cz and { "uju", "uješ", "uje", "ujeme", "ujete", "ujou" } or { "ujem", "uješ", "uje", "ujeme", "ujete", "ujú" }
+            add({ r .. (cz and "ovat" or "ovať"), forms(e), nil, r .. "oval", en, perf = perf, pastF = r .. "ovala", pastPl = r .. "ovali", imp = r .. "uj" })
+            -- bookish Czech -ují next to -ujou (addy se spawnují)
+            if cz then e[6] = "ují" add({ r .. "ovat", forms(e), nil, r .. "oval", en, perf = perf }) end
+        end
+        if string.find(ty, "i") then
+            local e = { "ím", "íš", "í", "íme", "íte", cz and "í" or "ia" }
+            add({ r .. (cz and "it" or "iť"), forms(e), nil, r .. "il", en, perf = perf, pastF = r .. "ila", pastPl = r .. "ili" })
+        end
+    end
+end
+ChatTranslator.SlangRows(V, false)
+-- tikať = tick (dotka tiká); the "-á" forms only
+table.insert(V, { "tikať", { "tikám", "tikáš", "tiká", "tikáme", "tikáte", "tikajú" }, nil, "tikal", { "tick", "ticks", "ticked" }, pastF = "tikala", pastPl = "tikali" })
 
 local out, info = {}, {}
 expandVerbs(V, out, info)
