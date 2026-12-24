@@ -3161,11 +3161,12 @@ function CT.fixNever(s)
     s = strgsub(s, "([Nn]ever) can't (%a+)", "can %1 %2")
     s = strgsub(s, " an others", " others")
     -- 0.8.23: "bojí sa pavúkov" = afraid of spiders, "neboj, ..." = don't be afraid
-    s = strgsub(s, " afraid of([,%.!%?])", " afraid%1")
+    if not strfind(s, "[Ww]hat [aw]%a+ %a+") and not strfind(s, "[Ww]ho [aw]%a+ %a+") then s = strgsub(s, " afraid of([,%.!%?])", " afraid%1") end
     s = strgsub(s, " afraid (%a+)", function(w)
-        if strfind(" of to that so because and but or too again now anymore at all for when if ", " " .. w .. " ", 1, true) then return " afraid " .. w end
+        if strfind(" of to that so because and but or too again now anymore at all for when if there here ", " " .. w .. " ", 1, true) then return " afraid " .. w end
         return " afraid of " .. w
     end)
+    s = strgsub(s, " afraid of the whole time", " afraid the whole time")
     s = strgsub(s, " mad on (%a+)", " mad at %1")
     s = strgsub(s, "^(%s*)[Nn]aturally, that ", "%1Of course ")
     -- 0.8.22: "akorát som prišiel" = "I just came"
@@ -3740,6 +3741,229 @@ function CT.markImpersonal(pair, toks)
         end
         i = i + 1
     end
+end
+
+-- 0.8.32: "báť sa" = to be afraid and "diať sa" = to be going on, in any
+-- word order ("uz som sa bal ze cosi sa deje"), Slovak and Czech. Without
+-- sa / se the same letters mean other things: bal = packed, dej = give.
+local FEAR = { bal = "he", bala = "she", balo = "it", bali = "they" }
+local FEAR_NOW = { bojim = "I", bojis = "you", boji = "he", bojime = "we", bojite = "you", boja = "they" }
+local FEAR_AUX = { som = "I", sem = "I", jsem = "I", si = "you", jsi = "you", ses = "you", sme = "we", jsme = "we", ste = "you", jste = "you" }
+local GO_ON = { deje = "is", deju = "are", dialo = "was", diali = "were", delo = "was", dely = "were" }
+-- these go between "was" and "afraid" / "going on"
+local MID_ADV = { uz = "already", stale = "still", furt = "still", porad = "still", vzdy = "always", vzdycky = "always", nikdy = "never",
+    velmi = "very", moc = "very", strasne = "really", fakt = "really", naozaj = "really", trochu = "a bit", trosku = "a bit", tiez = "also", taky = "also", vlastne = "actually",
+    len = "only", iba = "only", jen = "only", jenom = "only",
+    zase = "", zas = "", prave = "", teraz = "", ted = "" }
+local AFTER_ADV = { zase = "again", zas = "again", prave = "right now", teraz = "now", ted = "now" }
+local GO_SUBJ = { nieco = "something", neco = "something", cosi = "something", nic = "nothing", co = "what", cokolvek = "anything", vsetko = "everything", to = "that" }
+local GO_DAT = { mne = "me", mna = "me", tebe = "you", ti = "you", mi = "me", mu = "him", jej = "her", im = "them", nam = "us", vam = "you" }
+local FEAR_OBJ = { ma = "me", mna = "me", me = "me", ta = "you", teba = "you", tebe = "you", te = "you", ho = "him", neho = "him", nej = "her", jej = "her",
+    ich = "them", nich = "them", jich = "them", nas = "us", vas = "you", toho = "that" }
+local BE_NOW = { I = "am", he = "is", she = "is", it = "is" }
+local OPENS = keySet("tak lebo pretoze protoze ze aby ked kdyz ak ci jestli nebo alebo a ale")
+function CT.markReflexive(pair, toks)
+    local afterPast = pair.linePast
+    local i = 1
+    while i <= tgetn(toks) do
+        local t = toks[i]
+        local k, neg = t.key, false
+        if strsub(k, 1, 2) == "ne" and (FEAR[strsub(k, 3)] or FEAR_NOW[strsub(k, 3)] or GO_ON[strsub(k, 3)]) then k, neg = strsub(k, 3), true end
+        local kind = FEAR[k] and "was" or FEAR_NOW[k] and "now" or GO_ON[k] and "go"
+        if not kind and not CLAUSE_W[k] and VK(pair, t) == "past" then afterPast = true end
+        if kind then
+            -- the clause around the verb
+            local a, b = i, i
+            while toks[a - 1] and toks[a - 1].cl == t.cl and not OPENS[toks[a - 1].key] do a = a - 1 end
+            while toks[b + 1] and toks[b + 1].cl == t.cl and not OPENS[toks[b + 1].key] do b = b + 1 end
+            local refl, aux
+            for m = a, b do
+                local u = toks[m].key
+                if u == "sa" or u == "se" or u == "ses" then refl = m end
+                if FEAR_AUX[u] and kind == "was" then aux = m end
+            end
+            if refl and refl > i + 3 then refl = nil end
+            if refl and kind == "go" then
+                local op = toks[a - 1]
+                CT.goingOn(pair, toks, i, a, b, k, neg, afterPast and op and op.key == "ze")
+                afterPast = false
+            elseif refl then
+                CT.beAfraid(pair, toks, i, a, b, k, neg, aux)
+                if kind == "was" then afterPast = true end
+            elseif aux and kind == "was" and strlower(t.orig or "") == (neg and "ne" or "") .. k then
+                -- "bal som darčeky" = I packed gifts
+                setKey(pair, toks[aux], FEAR_AUX[toks[aux].key])
+                setKey(pair, t, neg and "didn't pack" or "packed")
+                if aux > i then toks[i], toks[aux] = toks[aux], toks[i] end
+            end
+        end
+        i = i + 1
+    end
+    pair.linePast = afterPast
+end
+function CT.beAfraid(pair, toks, i, a, b, k, neg, aux)
+    local who = aux and FEAR_AUX[toks[aux].key] or FEAR[k] or FEAR_NOW[k]
+    local past = FEAR[k]
+    local mids, front, back, objs = "", {}, {}, {}
+    local named, ask, pron, atAll
+    for m = a, b do
+        local u = toks[m]
+        local key = u.key
+        if m == i or key == "sa" or key == "se" or key == "ses" or m == aux then
+            if m ~= i then setKey(pair, u, "") end
+        elseif key == "vobec" or key == "vubec" then atAll = true; setKey(pair, u, "")
+        elseif MID_ADV[key] and MID_ADV[key] ~= "" and (m < i or m == i + 1 or m == i + 2) then
+            local w = MID_ADV[key]
+            if key == "uz" and neg then w = "anymore"; atAll = "anymore"
+            else mids = mids .. " " .. w end
+            if key == "nikdy" then neg = false end
+            setKey(pair, u, "")
+        elseif AFTER_ADV[key] then tinsert(back, u); setKey(pair, u, AFTER_ADV[key])
+        elseif m < i then
+            if key == "coho" or key == "ceho" then ask = "what"; setKey(pair, u, "")
+            elseif key == "koho" then ask = "who"; setKey(pair, u, "") end
+            if ask then
+                -- "neviem čoho sa bojíš": what stood before it stays before it
+                for x = 1, tgetn(objs) do tinsert(front, objs[x]) end
+                objs = {}
+            elseif key == "ja" or key == "ty" or key == "my" or key == "vy" or key == "on" or key == "ona" or key == "oni" then
+                if key == "ona" then who = "she" end
+                setKey(pair, u, "")
+            elseif key == "toho" and m + 1 < i and toks[m + 1].key ~= "sa" and toks[m + 1].key ~= "se" then
+                setKey(pair, u, "that"); tinsert(objs, u)
+            elseif FEAR_OBJ[key] then pron = FEAR_OBJ[key]; setKey(pair, u, "")
+            elseif key == "vsetci" or key == "vsichni" then who = "he"; named = true; tinsert(front, u)
+            elseif key == "nikto" or key == "nikdo" then neg = false; named = true; setKey(pair, u, "nobody"); tinsert(front, u)
+            elseif strfind(" preco proc ako jak kedy kdy tak no hej btw potom vtedy tehdy preto proto tam tu tady vcera dnes ", " " .. key .. " ", 1, true) then
+                tinsert(front, u)
+            -- "ja sa pavúkov nebojím": the subject is known, so this is the object
+            elseif aux or (not past and who ~= "he" and who ~= "they") then tinsert(objs, u)
+            else named = true; tinsert(front, u) end
+        else tinsert(back, u) end
+    end
+    if aux or FEAR_NOW[k] and who ~= "he" and who ~= "they" then named = false end
+    local be = past and ((who == "I" or who == "he" or who == "she" or who == "it") and "was" or "were") or BE_NOW[who] or "are"
+    local no = neg and " not" or ""
+    local fear = mids .. " afraid"
+    local out
+    local q = strfind(pair.lineText or "", "?", 1, true)
+    local first = toks[a] == toks[1]
+    local wh = front[1] and not front[2] and strfind(" preco proc kedy kdy ", " " .. front[1].key .. " ", 1, true)
+    if ask then
+        out = ask .. " " .. ((not front[1] or not VK(pair, front[1]) and not strfind(tostring(tokEnglish(pair, front[1])), "know")) and be .. " " .. who or who .. " " .. be) .. no .. fear .. " of"
+    elseif not named and first and (wh or not front[1]) and (q or (not past and who == "you")) then
+        if neg then out = be .. "n't " .. who .. fear
+            if be == "am" then out = "am " .. who .. " not" .. fear end
+        else out = be .. " " .. who .. fear end
+    elseif named then
+        out = be .. (neg and "n't" or "") .. fear
+    elseif neg and be == "am" then out = "I'm not" .. fear
+    elseif neg then out = who .. " " .. be .. "n't" .. fear
+    elseif be == "am" then out = "I'm" .. fear
+    else out = who .. " " .. be .. fear end
+    if type(atAll) == "string" then out = out .. " " .. atAll elseif atAll then out = out .. (neg and " at all" or "") end
+    if pron then out = out .. " of " .. pron end
+    for m = tgetn(objs), 1, -1 do tinsert(back, 1, objs[m]) end
+    -- "bála se tam jít" = afraid to go there
+    if back[1] and back[2] and strfind(" tam tu tady ", " " .. back[1].key .. " ", 1, true) and anyInf(pair, back[2]) then
+        back[1], back[2] = back[2], back[1]
+    end
+    -- "bojím sa ho zabiť" = afraid to kill him
+    if back[1] and back[2] and FEAR_OBJ[back[1].key] and anyInf(pair, back[2]) then
+        setKey(pair, back[1], FEAR_OBJ[back[1].key])
+        back[1], back[2] = back[2], back[1]
+    end
+    -- what it is afraid of
+    local nx = back[1]
+    if nx and not pron and not ask then
+        if FEAR_OBJ[nx.key] and not (tgetn(back) > 1 and nx.key == "jej") then setKey(pair, nx, "of " .. FEAR_OBJ[nx.key])
+        elseif nx.key == "o" then setKey(pair, nx, "for")
+        elseif not anyInf(pair, nx) and (not isPlaceholder(nx.key) or objs[1]) and not VK(pair, nx)
+           and not strfind(" tam tu tady v vo na pri ked kdyz so s z zo pred po do dnes vcera zajtra zitra ist jit no lol a i aj cely celu cele tak ", " " .. nx.key .. " ", 1, true) then
+            local w = { key = "of", orig = "of", cl = nx.cl }
+            local A, B = pair.lemmas.sk.animAcc, pair.lemmas.cs.animAcc
+            setKey(pair, w, (A and A[nx.key] or B and B[nx.key]) and "of the" or "of")
+            tinsert(back, 1, w)
+        end
+    end
+    setKey(pair, toks[i], out)
+    local list, vt = {}, toks[i]
+    for m = 1, tgetn(front) do tinsert(list, front[m]) end
+    tinsert(list, vt)
+    for m = 1, tgetn(back) do tinsert(list, back[m]) end
+    CT.relay(toks, a, b, list)
+end
+-- tokens a..b become the list; what is left over goes
+function CT.relay(toks, a, b, list)
+    for m = b, a, -1 do tremove(toks, m) end
+    for m = 1, tgetn(list) do tinsert(toks, a + m - 1, list[m]) end
+end
+function CT.goingOn(pair, toks, i, a, b, k, neg, afterPast)
+    local L = pair.lemmas
+    local front, mid, back, subj, to, uz, long, often = {}, "", {}, nil, nil, false, nil, false
+    for m = a, b do
+        local u = toks[m]
+        local key = u.key
+        if m == i then -- the verb itself
+        elseif key == "sa" or key == "se" or isPlaceholder(key) and tokEnglish(pair, u) == "" then setKey(pair, u, "")
+        elseif GO_SUBJ[key] and not subj then subj = GO_SUBJ[key]
+            -- "niečo zvláštne": what kind of thing, not how
+            local v = toks[m + 1]
+            local kind = m < b and m + 1 ~= i and not isPlaceholder(v.key) and not VK(pair, v) and (subj == "something" or subj == "nothing") and strfind(v.key, "[eo]$") and (nounAdj(L.sk, v.key) or nounAdj(L.cs, v.key))
+            if kind then subj = subj .. " " .. (kind == "special" and "strange" or kind); setKey(pair, v, "") end
+        elseif key == "to" and subj == "what" then setKey(pair, u, "")
+        elseif key == "dlho" or key == "dlouho" then long = " for a long time"; setKey(pair, u, "")
+        elseif GO_DAT[key] and m < i + 3 then to = GO_DAT[key]; setKey(pair, u, "")
+        elseif strfind(" casto obcas niekedy nekdy vzdy vzdycky kazdy bezne ", " " .. key .. " ", 1, true) and k ~= "dialo" and k ~= "delo" then
+            often = true; tinsert(back, u)
+        elseif AFTER_ADV[key] then
+            if key ~= "prave" then tinsert(back, u); setKey(pair, u, AFTER_ADV[key]) else setKey(pair, u, "") end
+        elseif key == "uz" then uz = true; setKey(pair, u, "")
+        elseif MID_ADV[key] and MID_ADV[key] ~= "" then mid = mid .. " " .. MID_ADV[key]; setKey(pair, u, "")
+        elseif key == "tu" or key == "tam" or key == "tady" or key == "vcera" or key == "dnes" then tinsert(back, u)
+        elseif m < i then tinsert(front, u)
+        else tinsert(back, u) end
+    end
+    local be = GO_ON[k]
+    if afterPast then
+        if be == "is" then be = "was" elseif be == "are" then be = "were" end
+    end
+    if subj == "nothing" then neg = false end
+    if strfind(subj or "", "^nothing ") then neg = false end
+    if neg and subj == "something" then subj = "nothing"; neg = false end
+    if uz then
+        if long then uz = nil
+        elseif neg or strfind(subj or "", "^nothing") then long = " anymore"
+        else mid = " already" .. mid end
+    end
+    if long == " for a long time" and strfind(be, "^[ai]") then be = be == "is" and "has been" or "have been" end
+    local on = subj and subj ~= "that" and not to and "going on" or "happening"
+    local list = {}
+    local q = strfind(pair.lineText or "", "?", 1, true) and toks[a] == toks[1]
+    local not_ = neg and "n't" or ""
+    local out
+    if subj then
+        if often and (be == "is" or be == "was") and subj == "that" then
+            out = subj .. (neg and " doesn't happen" or be == "is" and " happens" or " happened")
+        elseif subj == "what" and be == "is" and not neg then out = "what's" .. mid .. " " .. on
+        elseif q and subj ~= "what" and (not front[1] or not front[2] and strfind(" preco proc kedy kdy ", " " .. front[1].key .. " ", 1, true)) then out = be .. not_ .. " " .. subj .. mid .. " " .. on
+        else out = subj .. " " .. be .. not_ .. mid .. " " .. on end
+    else out = be .. not_ .. mid .. " " .. on end
+    if to then out = out .. " to " .. to end
+    if long then out = out .. long end
+    for m = 1, tgetn(front) do tinsert(list, front[m]) end
+    -- "deju sa cudne veci" = strange things are happening
+    if not subj and not front[1] then
+        while back[1] and not CLAUSE_W[back[1].key] and (L.sk.n[back[1].key] or L.cs.n[back[1].key] or nounOf(L.sk, back[1].key) or nounOf(L.cs, back[1].key)
+           or adjOnly(L.sk, back[1].key) or adjOnly(L.cs, back[1].key) or QUANT[back[1].key] or tokEnglish(pair, back[1]) == nil) do
+            tinsert(list, tremove(back, 1))
+        end
+    end
+    for m = 1, tgetn(list) do if list[m].key == "veci" then setKey(pair, list[m], "things") end end
+    setKey(pair, toks[i], out)
+    tinsert(list, toks[i])
+    for m = 1, tgetn(back) do tinsert(list, back[m]) end
+    CT.relay(toks, a, b, list)
 end
 
 -- 0.8.29: words English puts elsewhere.
@@ -4384,6 +4608,7 @@ local function markWords(pair, toks)
         end
         i = i + 1
     end
+    CT.markReflexive(pair, toks)
     CT.markWordTalk(pair, toks)
     CT.markOf(pair, toks)
     CT.markImpersonal(pair, toks)
@@ -4684,7 +4909,7 @@ function CT.Translate(pairId, msg, opts)
     CT.lastLineCzech = pair.czLine and true or false
     pair.inLine = true
     -- 0.8.23: the whole line, for pairs split by a comma ("buď ..., alebo ...")
-    pair.lineText, pair.conjAni = strlower(msg), nil
+    pair.lineText, pair.conjAni, pair.linePast = strlower(msg), nil, nil
     local ok, r1, r2, r3, r4 = pcall(translateImpl, pair, msg, opts)
     pair.inLine, pair.lineText, pair.conjAni = nil, nil, nil
     if base then

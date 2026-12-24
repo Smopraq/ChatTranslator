@@ -1,4 +1,4 @@
-ChatTranslator 0.8.31 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.32 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,9 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.32 "báť sa" (to be afraid) and "diať sa" (to be going on) in every form and word order, Slovak and Czech:
+       "uz som sa bal ze cosi sa deje" = "I was already afraid that something was going on" (was "I already am bal that something plots").
+       Without sa / se, "bal som darčeky" = "I packed gifts".
 0.8.31 Lines made only of very short words and names were skipped: "ze co je s rizzu a ntouki?"
        = What's up with rizzu and ntouki?, "co to je" = What's that, "kdo heal" = Who's healing.
        Two such words, or "kto" / "kdo", are now enough. /reload is enough.
