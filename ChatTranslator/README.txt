@@ -1,4 +1,4 @@
-ChatTranslator 0.8.35 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.36 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,13 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.36 Word order and questions, Slovak and Czech to English. The sentence is split into question word, subject,
+       verb and object and put together in English order:
+       "ake mas staty?" = What stats do you have? (was "What do you have stats?"),
+       "kedy ti kamarat pride?" = When will your friend come?, "co dropol boss?" = What did the boss drop?,
+       "s kym hras?" = Who are you playing with?, "zlato ti poslem zajtra" = I'll send you the gold tomorrow,
+       "tanka zabil boss" = The boss killed the tank, "v guilde sa nieco deje" = Something is going on in the guild.
+       A sentence with a word that is not understood keeps its old order. /reload is enough.
 0.8.35 Small words with two meanings, mostly because chat is typed without accents; the words around them decide:
        ma = me / has / should ("potkas ma v meste" = You'll meet me in town, was "You'll meet has in town";
        "ma kazda guilda banku?" = Does every guild have ...), ty / ti / ta / tu = you, here / those, that
