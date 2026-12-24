@@ -1,4 +1,4 @@
-ChatTranslator 0.8.39 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.40 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,12 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.40 "ho ho ho!" stays as it is (was "Him him him!"), also "ho ho hooo", "Ho-ho-ho" and "hohoho". Other sounds that are
+       also small Slovak or Czech words ("da da da", "ta ta ta") do not make a line Slovak any more.
+       "chceš ho?" = Do you want him? still works.
+       Christmas greetings: "veselé vianoce" = Merry Christmas (was "Funny christmas"), "prajem všetkým veselé vianoce" =
+       I wish everyone a merry Christmas, "štedrý večer" = Christmas Eve, "príjemné sviatky" = Happy holidays, and
+       "merry christmas" = Veselé Vianoce / Veselé Vánoce the other way. /reload is enough.
 0.8.39 The lines before are used as context, Slovak and Czech to English. New files Context.lua and Data_gender.lua,
        so restart the game once (a /reload is not enough this time):
        "kúpil som nový meč" / "chceš ho?" = Do you want it? (was him), "moja sestra je chorá" / "nemôže hrať" = She

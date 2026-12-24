@@ -1937,6 +1937,71 @@ end
 local SMILEYS = { ":%)", ":%-%)", ":D", ":%(", ":%-%(", ";%)", ":P", ":p",
                   "xD", "XD", "<3", ":O", ":o" }
 
+-- 0.8.40: "ho ho ho!" is laughter, not "him him him". CT.soundRuns finds
+-- the runs in a line and gives each one to fn, which returns what to put
+-- there. A run is two or more "ho" (HO, hooo, hoho) with only spaces and
+-- signs between them. In "zabi ho! ho ho ho" the first one is a real "him":
+-- it stands right after a Slovak or Czech word and a sign follows it.
+do
+local function isHo(w) return strfind(w, "^[Hh][Oo]+$") end
+-- a word of the language that English does not have
+local function slavic(pair, w)
+    local k = rawKey(pair, w)
+    if pair.enWords and pair.enWords[k] == 1 or strfind(k, "^ctph") then return false end
+    return pair.phrases[k] or pair.expand[k] or (pair.fallback and pair.fallback[k]) or strfind(w, "[\128-\255]")
+end
+function CT.soundRuns(pair, msg, fn)
+    if not strfind(msg, "[Hh][Oo]") then return msg end
+    local ws = {}
+    for a, w, b in gfind(msg, "()([%w'\128-\255]+)()") do tinsert(ws, { w = w, a = a, b = b }) end
+    local function gap(i) return strsub(msg, ws[i].b, ws[i + 1].a - 1) end
+    local out, pos, i, n = {}, 1, 1, tgetn(ws)
+    while i <= n do
+        local w = ws[i].w
+        -- hoho, hohoho, Hohohooo
+        local joined = strfind(strgsub(strlower(w), "o+", "o"), "^hoho[ho]*$") and not strfind(strlower(w), "hh")
+        if isHo(w) or joined then
+            local j = i
+            while j < n and not joined and isHo(ws[j + 1].w) and strfind(gap(j), "^[%s%p]+$") and not strfind(gap(j), "|", 1, true) do j = j + 1 end
+            local a, b = i, j
+            if b > a then
+                if a > 1 and strfind(gap(a), "%p") and not strfind(gap(a), "^%-") and strfind(gap(a - 1), "^%s+$") and slavic(pair, ws[a - 1].w) then a = a + 1 end
+                if b < n and strfind(gap(b - 1), "[%.,!%?;:]") and strfind(gap(b), "^%s+$") and slavic(pair, ws[b + 1].w) then b = b - 1 end
+            end
+            if joined or b > a then
+                tinsert(out, strsub(msg, pos, ws[a].a - 1))
+                tinsert(out, fn(strsub(msg, ws[a].a, ws[b].b - 1)))
+                pos = ws[b].b
+            end
+            i = j
+        end
+        i = i + 1
+    end
+    tinsert(out, strsub(msg, pos))
+    return tconcat(out)
+end
+-- Other sounds that are also small Slovak or Czech words ("da da da",
+-- "ta ta ta", "nom nom"): said twice in a row they do not prove the
+-- language. Real words people do repeat (ano ano, ne ne, pa pa) are not here.
+local SOUND = {}
+for w in gfind("ak az ba bum ci da ja ju ke ku lala mu nom nu od po su ta ul vi vo vy za zo", "%S+") do SOUND[w] = true end
+function CT.soundWords(pair, msg)
+    local found, last, stop, ho, other = nil, nil, 0, nil, false
+    for a, w, b in gfind(msg, "()([%w'\128-\255]+)()") do
+        local k = strlower(w)
+        -- "what a ho", "ho hey ho": a "ho" with no Slovak or Czech word near it
+        if isHo(w) then ho = k elseif slavic(pair, w) then other = true end
+        if k == last and SOUND[k] and strfind(strsub(msg, stop, a - 1), "^[%s%p]+$") then
+            found = found or {}
+            found[k] = true
+        end
+        last, stop = k, b
+    end
+    if ho and not other then found = found or {} found[ho] = true end
+    return found
+end
+end
+
 local protectNames
 local function protect(msg, store, pair, names)
     if pair then msg = protectNames(pair, msg, store, names) end
@@ -1953,6 +2018,7 @@ local function protect(msg, store, pair, names)
     for i = 1, tgetn(SMILEYS) do
         msg = strgsub(msg, SMILEYS[i], ph)
     end
+    if pair and pair.englishGrammar then msg = CT.soundRuns(pair, msg, ph) end
     -- 0.8.15: words in quotes keep their quotes ("pažravosť" -> "gluttony")
     if pair and pair.englishGrammar then
         local _, nq = strgsub(msg, '"', '"')
@@ -2019,7 +2085,7 @@ protectNames = function(pair, text, store, names)
 end
 
 local function restore(text, store)
-    text = strgsub(text, "ctph(%d+)", function(d)
+    text = strgsub(text, "[Cc]tph(%d+)", function(d)   -- "Ctph1" at the start of a sentence
         return store[tonumber(d)] or ""
     end)
     -- quote marks (see protect): no space on the inner side
@@ -2907,6 +2973,7 @@ local function hasEvidence(pair, toks)
     local other = pair.otherPair and CT.pairs[pair.otherPair]
     for i = 1, tgetn(toks) do
         local t = toks[i]
+        if not t.sound then   -- 0.8.40: "da da da", see CT.soundWords
         if t.typo or t.phrase then return true end
         -- 0.8.19: a known word typed with Slovak / Czech letters ("päť")
         if t.orig and strfind(t.orig, "[\128-\255]") and pair.phrases[t.key] and not isPlaceholder(t.key) then return true end
@@ -2930,6 +2997,7 @@ local function hasEvidence(pair, toks)
             for name, tbl in pairs(pair.slotTables) do
                 if name ~= "dungeon" and tbl[t.key] then return true end
             end
+        end
         end
     end
     return false
@@ -7398,6 +7466,8 @@ function CT.EnglishLine(pair, msg)
     local ew = pair.enWords
     if not ew or not next(ew) then return false end
     if strfind(msg, "[\195-\197][\128-\191]") then return false end
+    msg = CT.soundRuns(pair, msg, function() return "" end)
+    local sounds = CT.soundWords(pair, msg)
     local en, sl = 0, 0
     -- 0.8.8: only chat shorthand, "ty" (thank you) included: "nn ty", "gg ty"
     local short, other = 0, 0
@@ -7420,7 +7490,7 @@ function CT.EnglishLine(pair, msg)
             if v == 1 or (not v and EN_CHAT[k]) or strfind(k, "^lf%d+m$") then
                 if not known or EN_CHAT[k] or strfind(k, "^lf%d+m$") then en = en + 1 end
             elseif not v and known then
-                sl = sl + 1
+                if not (sounds and sounds[k]) then sl = sl + 1 end
             end
         end
     end
@@ -7443,6 +7513,12 @@ for w, a, b in gfind("think=on>about thinks=on>about thinking=on>about thought=o
     .. "nerves=on>for patience=on>for idea=on>for tip=on>for tips=on>for plan=on>for appetite=on>for shoot=on>at shooting=on>at shot=on>at yell=on>at yelling=on>at",
     "(%a+)=(%a+)>([%a%-]+)") do
     PREP_FIX[w .. " " .. a] = b
+end
+function CT.wishA(v, mid, what)
+    if (mid ~= "" and not strfind(mid, "^%a+ $") and not strfind(mid, "^%a+ %a+ $")) or strfind(" " .. mid, " a $") or strfind(what, "^for ") then
+        return v .. " " .. mid .. what   -- as it was (nil would be "" in Lua 5.0)
+    end
+    return v .. " " .. mid .. "a " .. what
 end
 function CT.fixPreps(s)
     local ws = {}
@@ -7477,6 +7553,24 @@ function CT.fixPreps(s)
     s = strgsub(s, " do a mistake", " make a mistake")
     s = strgsub(s, " did a mistake", " made a mistake")
     s = strgsub(s, "^Depends it on", "It depends on")
+    -- 0.8.40: "prajem všetkým veselé vianoce" = I wish everyone a merry Christmas
+    s = strgsub(s, "([Ww]ish%a*) ([^%.,!%?]-)(%a+ Christmas)", CT.wishA)
+    s = strgsub(s, "([Ww]ish%a*) ([^%.,!%?]-)(happy new year)", CT.wishA)
+    s = strgsub(s, "(Christmas and) (happy new year)", "%1 a %2")
+    s = strgsub(s, " a baby Jesus", " baby Jesus")
+    s = strgsub(s, "([Ww]ish%a*) ([^%.,!%?]-)(nice evening)", CT.wishA)
+    s = strgsub(s, "([Ww]ish%a*) ([^%.,!%?]-)(nice day)", CT.wishA)
+    s = strgsub(s, "([Ww]ish%a*) ([^%.,!%?]-)(nice weekend)", CT.wishA)
+    if strfind(s, "[Cc]hristmas") then
+        -- "vianoce" is plural in Slovak and Czech
+        s = strgsub(s, "([Cc])hristmas are ", "%1hristmas is ")
+        s = strgsub(s, "([Ww])hen are they Christmas", "%1hen is Christmas")
+        s = strgsub(s, "([Tt])hey are (%a* ?)Christmas", function(t, a) return (t == "T" and "It" or "it") .. " is " .. a .. "Christmas" end)
+        s = strgsub(s, "([Hh])e is (%a* ?)Christmas", function(h, a) return (h == "H" and "It" or "it") .. " is " .. a .. "Christmas" end)
+        -- "aj vám veselé vianoce", "veselé vianoce aj tebe"
+        s = strgsub(s, "^(%s*)[Aa]lso you (%a+) Christmas", function(sp, a) return sp .. a .. " Christmas to you too" end)
+        s = strgsub(s, "Christmas also you", "Christmas to you too")
+    end
     return s
 end
 
@@ -7624,6 +7718,7 @@ translateImpl = function(pair, msg, opts)
     local store = {}
     local text = protect(msg, store, pair, opts.names)
     pair.store = store
+    local sounds = pair.englishGrammar and CT.soundWords(pair, text) or nil
 
     local outParts = {}
     local known, unknown = 0, 0
@@ -7647,6 +7742,11 @@ translateImpl = function(pair, msg, opts)
             pos = len + 1
         end
         local toks = CT.tokenize(pair, segment)
+        if sounds then
+            for i = 1, tgetn(toks) do
+                if sounds[strlower(toks[i].orig or "")] then toks[i].sound = true end
+            end
+        end
         pair.sepAsk = strfind(sep, "?", 1, true) and true or false   -- for CT.markClauses
         pair.prevVerb = segVerb
         for i = 1, tgetn(toks) do if VK(pair, toks[i]) then segVerb = true end end

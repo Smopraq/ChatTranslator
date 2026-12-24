@@ -17,6 +17,8 @@
 --   imp: imperative ("rob" -> "rob", "robte", "robme")
 
 local V = {
+    -- 0.8.40: "prajem veselé vianoce"
+    { "priať", { "prajem", "praješ", "praje", "prajeme", "prajete", "prajú" }, nil, "prial", { "wish", "wishes", "wished" }, imp = "praj" },
     -- 0.8.33: what a mailbox, an addon or an error does; "vypísal som mu" (wrote) stays
     { "vypísať", { "vypíšem", "vypíšeš", "vypíše", "vypíšeme", "vypíšete", "vypíšu" }, nil, "vypísal", { "show", "shows", "showed" }, perf = true },
     { "vypisovať", { "vypisujem", "vypisuješ", "vypisuje", "vypisujeme", "vypisujete", "vypisujú" }, nil, "vypisoval", { "show", "shows", "showed" } },
