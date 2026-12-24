@@ -113,6 +113,8 @@ local ENDS = {
     n  = { sg = { "o", "a", "e", "u", "om" }, pl = { "á", "ách", "ami" } },
 }
 
+-- the grammatical gender of each form, for Context.lua ("ju" = it, a weapon)
+ChatTranslator.handGender = {}
 for i = 1, table.getn(N) do
     local n = N[i]
     local stem, typ, en, pl = n[1], n[2], n[3], n[4]
@@ -136,7 +138,10 @@ for i = 1, table.getn(N) do
     end
     -- plural first: "tašky" is far more often "bags" than "of the bag"
     for j = 1, table.getn(e.pl) do put(stem .. e.pl[j], pl) end
-    for j = 1, table.getn(e.sg) do put(stem .. e.sg[j], en) end
+    for j = 1, table.getn(e.sg) do
+        put(stem .. e.sg[j], en)
+        ChatTranslator.handGender[stem .. e.sg[j]] = string.sub(typ, 1, 1)
+    end
 end
 
 -- y/ý endings fold to the same key with accents removed, so one list
@@ -226,7 +231,14 @@ local SN = {
 }
 for i = 1, table.getn(SN) do
     local _, _, en, pl, sf, pf = string.find(SN[i], "^(.-)|(.-)|(.-)|(.*)$")
-    for w in ChatTranslator.gfind(sf, "%S+") do put(w, en) end
+    local sg = "m"
+    if string.find(sf .. " ", "ou ") or (string.find(sf .. " ", "a ") and not string.find(sf .. " ", "ovi ")
+       and not string.find(sf .. " ", "[eo]m ")) then sg = "f" end
+    if string.find(sf .. " ", "ko ") then sg = "n" end
+    for w in ChatTranslator.gfind(sf, "%S+") do
+        put(w, en)
+        ChatTranslator.handGender[w] = sg
+    end
     if string.find(en, "^%l+$") then put(en, en) put(pl, pl) end
     for w in ChatTranslator.gfind(pf, "%S+") do
         put(w, pl)

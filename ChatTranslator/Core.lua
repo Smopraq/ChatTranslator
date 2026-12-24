@@ -5018,7 +5018,7 @@ local Q = {
     -- "zomrel mi tank" = my tank died
     OWN = keySet("die crash fall disconnect leave come arrive escape disappear break respawn"),
     INTR = keySet("go come die arrive leave fall sleep wait work live start end begin finish crash respawn spawn happen appear disappear run log sit stand lag drop"),
-    TIME = keySet("spolu dnes dneska zajtra zitra vcera teraz ted neskor neskorsie pozdeji potom vecer rano hned znova znovu opat zase nakoniec nakonec dnes pozajtra doteraz nabuduce konecne"),
+    TIME = keySet("spolu dnes dneska zajtra zitra vcera teraz ted neskor neskorsie pozdeji potom vecer rano hned znova znovu opat zase nakoniec nakonec dnes pozajtra doteraz nabuduce konecne neskoro pozde brzo brzy"),
     LOC = keySet("tu tam tady sem domov domu doma niekde nekde vonku venku"),
     MID = { asi = "probably", stale = "still", porad = "still", furt = "still", vlastne = "actually", vzdy = "always", vzdycky = "always", casto = "often", naozaj = "really", opravdu = "really", prave = "just" },
     SKIP = keySet("tak teda tedy potom no vlastne"),
@@ -5051,6 +5051,8 @@ Q.THIS = { tu = "that", ta = "that", ten = "that", to = "that", toho = "that", t
 Q.MISS = keySet("chyba chybaju chybal chybala chybali chybalo chybi chybel chybela chybeli")
 -- a thing does not do these: "kde predavaju runy" = where do they sell runes
 Q.AGENT = keySet("have sell buy give send tell show write bring kill heal want know farm find see hear understand craft loot invite say eat drink take pay collect learn need steal play use look")
+-- "opravuje gear", "musí mať mic", "potrebuje ress": what comes after is the object
+Q.TAKES = keySet("restore repair fix use try")
 CT.orderTables = Q
 function Q.ingOf(b)
     local w, rest = splitFirst(b)
@@ -5276,6 +5278,12 @@ function Q.subjScore(pair, g, toks, v, question)
        and not Q.ROLE[k] and not L.sk.anim[k] and not L.cs.anim[k] then
         local _, _, last = strfind(type(e) == "string" and e or k, "(%a+)$")
         if not (Q.ROLE[last] or Q.KIN[last] or strfind(k, "ci$") or strfind(" people group guild players monster mob boss ", " " .. last .. " ", 1, true)) then s = s - 5 end
+    end
+    if not question and g.a > v.i and not name and not pl and not v.acc and not v.refl and not v.dat and not Q.ROLE[k]
+       and not L.sk.anim[k] and not L.cs.anim[k] then
+        local b = string.gsub(v.inf or v.base or "", "^must ", "")
+        local _, _, last = strfind(type(e) == "string" and e or k, "(%a+)$")
+        if (Q.TAKES[b] or Q.AGENT[b] and (e == nil or b ~= v.base)) and not Q.ROLE[last] and not Q.KIN[last] then s = s - 3 end
     end
     if v.acc then s = s + 3 end
     if question and g.a > v.i then s = s + 0.5 end
@@ -7188,7 +7196,10 @@ local function markMore(pair, toks)
 end
 CT._markMore = markMore
 
+CT.englishSets = englishSets
+
 local function markWords(pair, toks)
+    if pair.talk and not pcall(CT.ctxScan, pair, toks) then pair.talk = nil; CT.ctxErrors = (CT.ctxErrors or 0) + 1 end
     pair.phrases["\3w:"] = ""
     local n = tgetn(toks)
     -- comparatives / superlatives
@@ -7284,10 +7295,14 @@ local function markWords(pair, toks)
     CT.markOrder(pair, toks)
     markMore(pair, toks)
     CT.markSubject(pair, toks)
+    if pair.talk and not pcall(CT.ctxRun, pair, toks) then CT.ctxErrors = (CT.ctxErrors or 0) + 1 end
 end
 
 CT._tokEnglish = function(pair, t) return tokEnglish(pair, t) end
 CT._VK = function(pair, t) return VK(pair, t) end
+CT._setTok = setTok
+CT._adj = function(L, w) return adjOnly(L, w) end
+CT.CLAUSE_W = CLAUSE_W
 -- for Reflexive.lua
 CT._nounOf = nounOf
 CT._nounAdj = function(pair, k)
@@ -7585,6 +7600,8 @@ function CT.Translate(pairId, msg, opts)
     -- Main.lua reads this to tell Czech lines from Slovak ones
     CT.lastLineCzech = pair.czLine and true or false
     pair.inLine = true
+    -- the lines before this one (Context.lua); nil = the line on its own
+    pair.talk = pair.englishGrammar and CT.ctxStart and CT.ctxStart(pair, opts, msg) or nil
     -- 0.8.23: the whole line, for pairs split by a comma ("buď ..., alebo ...")
     pair.lineText, pair.conjAni, pair.linePast, pair.subjG, pair.subjLast, pair.subjObj, pair.subjOpen = strlower(msg), nil, nil, nil, nil, nil, nil
     local ok, r1, r2, r3, r4 = pcall(translateImpl, pair, msg, opts)
@@ -7595,6 +7612,10 @@ function CT.Translate(pairId, msg, opts)
         pair.baseVerbKind, pair.baseInfinitive = nil, nil
     end
     pair.czLine = false
+    if pair.talk then
+        if ok and r1 then r1 = CT.ctxFinish(pair, r1) end
+        pair.talk = nil
+    end
     if not ok then error(r1, 0) end
     return r1, r2, r3, r4
 end
@@ -7602,6 +7623,7 @@ end
 translateImpl = function(pair, msg, opts)
     local store = {}
     local text = protect(msg, store, pair, opts.names)
+    pair.store = store
 
     local outParts = {}
     local known, unknown = 0, 0
@@ -7728,7 +7750,7 @@ translateImpl = function(pair, msg, opts)
         end
     end
 
-    if short.sure or (short.clear and short.n >= 2) then evidence = true end
+    if short.sure or (short.clear and (short.n >= 2 or (pair.talk and pair.talk.slavic))) then evidence = true end
     -- a line of weak words only: they are what was understood
     if known == 0 and evidence and weakSeen > 0 and (short.n > 0) then known = weakSeen end
     if known == 0 or not evidence then return nil end

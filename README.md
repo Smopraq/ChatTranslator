@@ -14,6 +14,7 @@ Each translation appears as a new line under the original, starting with `^`, th
 - **Slovak/Czech → English** and **English → Slovak/Czech**, for say, yell, whisper, party, raid, guild, channel and battleground chat.
 - Each translation is printed **right under the original line**, in the same chat tab(s) that showed it.
 - A **language tag** on every translation: `[SK]`, `[CZ]`, `[SK/CZ]` (could be either), `[EN>SK]`, `[EN>CZ]`.
+- Uses the **last few lines of the same conversation** (each whisper partner, party, raid, guild and channel separately) to choose between he, she and it when Slovak or Czech is shown in English.
 - Understands lines **typed without accents** (`dakujem`, `dekuju`, `hladame`) and small typos.
 - Hand-written phrases for game chat (LFG, trade, dungeon and raid names, common slang), all verb, noun and adjective forms of the everyday words, plus about 6,600 Slovak and 13,000 Czech common words from Wiktionary as a fallback.
 - **English lines are skipped**, so `lfm WC, heal/dps` is left alone.
@@ -90,12 +91,12 @@ On clients that let addons write to the clipboard directly, the text is copied s
 
 The addon is under two licenses:
 
-- **Program code** (`Compat.lua`, `Core.lua`, `EnGrammar.lua`, `Main.lua`, `Reflexive.lua`, `UI.lua`, the `.toc` files): [MIT](LICENSE).
+- **Program code** (`Compat.lua`, `Context.lua`, `Core.lua`, `EnGrammar.lua`, `Main.lua`, `Reflexive.lua`, `UI.lua`, the `.toc` files): [MIT](LICENSE).
 - **Data files** (`ChatTranslator/Data_*.lua`): [Creative Commons Attribution-ShareAlike 4.0](LICENSE-DATA.txt) (CC BY-SA 4.0). If you share or change these files, keep this credit and share them under the same license.
 
 The data files use material from these sources, both licensed CC BY-SA 4.0:
 
-- **English Wiktionary** ([en.wiktionary.org](https://en.wiktionary.org)), by the Wiktionary contributors, as extracted by [kaikki.org / wiktextract](https://kaikki.org) (Tatu Ylonen). Used in `Data_skWiki.lua`, `Data_csWiki.lua`, `Data_csVerbs.lua` and `Data_csWords.lua` (Slovak and Czech words, verb forms and noun/adjective forms). The words were selected and reformatted, and the English meanings shortened, for in-game lookup. License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **English Wiktionary** ([en.wiktionary.org](https://en.wiktionary.org)), by the Wiktionary contributors, as extracted by [kaikki.org / wiktextract](https://kaikki.org) (Tatu Ylonen). Used in `Data_skWiki.lua`, `Data_csWiki.lua`, `Data_csVerbs.lua`, `Data_csWords.lua` and `Data_gender.lua` (Slovak and Czech words, verb forms, noun/adjective forms and noun genders). The words were selected and reformatted, and the English meanings shortened, for in-game lookup. License: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **FrequencyWords** by Hermit Dave ([github.com/hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords)), word frequency lists built from OpenSubtitles. Used to choose which Wiktionary words to include, and to build `Data_lang.lua` (which words tell Slovak, Czech and English apart; accents removed, words filtered by frequency). License of the lists: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 The other data files (`Data_enSK.lua`, `Data_enCS.lua`, `Data_skEN.lua`, `Data_skVerbs.lua`, `Data_skWords.lua`, `Data_csSK.lua`, `Data_Shared.lua`) are written by hand for this addon and are released under CC BY-SA 4.0 together with the rest of the data.

@@ -1,4 +1,4 @@
-ChatTranslator 0.8.38 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.39 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,15 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.39 The lines before are used as context, Slovak and Czech to English. New files Context.lua and Data_gender.lua,
+       so restart the game once (a /reload is not enough this time):
+       "kúpil som nový meč" / "chceš ho?" = Do you want it? (was him), "moja sestra je chorá" / "nemôže hrať" = She
+       can't play (was He), "where is Dresik?" / "je offline" = He is offline (was not translated).
+       Each whisper partner, party, raid, guild and channel is a conversation of its own. The last 6 lines count, for
+       3 minutes (whispers 10). Your own lines are read as context, but not translated. With nothing to go by, a line
+       is translated as before.
+       Also: "príde neskoro" = He will come late (was "The late will come"), "opravuje gear" = He restores gear (was
+       "Gear restores").
 0.8.38 Verbs that mean something else with "sa / se / si", Slovak and Czech to English. New file Reflexive.lua, so
        restart the game once (a /reload is not enough this time):
        "stratil sa" = He got lost, "stratil meč" = He lost a sword (was "The sword lost"), "naučil sa to" = He learned it,
@@ -321,7 +330,7 @@ The addon now uses about 25 MB of memory in 0.8.27 (0.8.26: 24 MB; 0.8.2: 13 MB)
 
 CREDITS AND LICENSE OF THE WORD LISTS
 Data_skWiki.lua, Data_csWiki.lua, Data_skLemmas.lua, Data_csLemmas.lua, Data_csVerbs.lua,
-Data_csWords.lua and Data_enLex.lua contain data from
+Data_csWords.lua, Data_gender.lua and Data_enLex.lua contain data from
 English Wiktionary (https://en.wiktionary.org), extracted by
 kaikki.org / wiktextract, licensed CC BY-SA 4.0 and GFDL. Word choice uses the
 FrequencyWords lists by Hermit Dave (github.com/hermitdave/FrequencyWords, CC BY-SA 4.0).

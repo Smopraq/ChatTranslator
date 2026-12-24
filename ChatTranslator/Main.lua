@@ -29,6 +29,8 @@ local EVENTS = {
     CHAT_MSG_SAY = { "say", "S" },
     CHAT_MSG_YELL = { "yell", "Y" },
     CHAT_MSG_WHISPER = { "whisper", "W" },
+    -- your own whispers: never translated, only read as context
+    CHAT_MSG_WHISPER_INFORM = { "whisper", "W", true },
     CHAT_MSG_PARTY = { "party", "P" },
     CHAT_MSG_PARTY_LEADER = { "party", "P" }, -- newer clients only
     CHAT_MSG_RAID = { "raid", "R" },
@@ -131,10 +133,33 @@ local function groupNames()
     return t
 end
 
-local function translateLine(msg)
+-- 0.8.39: conversations for Context.lua, by whisper partner, group or channel
+local talks, talkCount = {}, 0
+local function talkOf(kind, author, chanKey)
+    local key = kind
+    if kind == "whisper" then key = "w:" .. (CT.ShortName(author) or "")
+    elseif kind == "channel" then key = "c:" .. chanKey end
+    if not talks[key] then
+        talkCount = talkCount + 1
+        if talkCount > 40 then talks, talkCount = {}, 1 end
+        talks[key] = CT.ctxNew(kind == "whisper")
+    end
+    return talks[key]
+end
+
+-- remember a line; a fault here must never cost a translation
+local function note(talk, msg, author, res)
+    if not talk then return end
+    if not pcall(CT.ctxNote, talk, msg, CT.ShortName(author), GetTime and GetTime(), groupNames(), res) then
+        CT.ctxErrors = (CT.ctxErrors or 0) + 1
+    end
+end
+
+local function translateLine(msg, talk, author)
     local db = ChatTranslatorDB
     local d = db.dirs
-    local opts = { noAccents = db.noAccents, unknownStart = UNKNOWN_START, unknownEnd = UNKNOWN_END, names = groupNames() }
+    local opts = { noAccents = db.noAccents, unknownStart = UNKNOWN_START, unknownEnd = UNKNOWN_END, names = groupNames(),
+                   talk = talk, author = CT.ShortName(author), now = GetTime and GetTime() }
     -- read as Slovak/Czech first: also tells if the line is in their language
     local skRes, skRatio, skKnown, skSure, skScore, skAllowed = nil, 0, 0, false, -1, false
     local skSrc = nil
@@ -177,7 +202,7 @@ local function translateLine(msg)
     if table.getn(list) == 0 and skRes and skAllowed then
         table.insert(list, { skRes, skRatio, CT.pairs["sk-en"].tag, skSure, skSrc or "SK/CZ" })
     end
-    return list
+    return list, skRes or false
 end
 
 -- Translations are printed one screen frame later, so they always appear
@@ -333,6 +358,7 @@ local function handle(ev, msg, author, chanName)
     local info = EVENTS[ev]
     if not info then return end
     seenName(author)
+    local chanKey
     if info[1] == "channel" then
         local key, name = CT.ChannelKey(chanName)
         if not key then return end
@@ -341,17 +367,24 @@ local function handle(ev, msg, author, chanName)
             if CT.UI and CT.UI.RefreshChannels then CT.UI.RefreshChannels() end
         end
         if not db.chans[key] then return end
+        chanKey = key
     elseif not db.groups[info[1]] then
         return
     end
-    if not db.showSelf and CT.ShortName(author) == UnitName("player") then return end
+    local talk = CT.ctxNew and talkOf(info[1], author, chanKey)
+    if info[3] then note(talk, msg, UnitName("player")); return end
+    if not db.showSelf and CT.ShortName(author) == UnitName("player") then
+        note(talk, msg, author)
+        return
+    end
 
     hookChatFrames() -- chat windows opened since the last line
-    local ok, list = pcall(translateLine, msg)
+    local ok, list, skRes = pcall(translateLine, msg, talk, author)
     if not ok then
         out("error: " .. tostring(list))
         return
     end
+    note(talk, msg, author, skRes)
     for i = 1, table.getn(list) do
         local r = list[i]
         if r[2] >= db.minRatio or r[4] then show(msg, author, r[1], r[5], info[1] == "channel") end
