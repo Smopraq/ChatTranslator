@@ -492,6 +492,8 @@ for n = 1, table.getn(V) do
     -- imperative
     local imp = v.imp
     if not imp and cls == "uje" then imp = pres .. "uj" end -- pullovať -> pulluj
+    -- 0.8.41: -ať verbs: počúvať -> počúvaj, pozerať -> pozeraj
+    if not imp and cls == "a" and type(pres) == "string" then imp = pres .. "aj" end
     -- -iť verbs: čistiť -> čisť / čisti, robiť -> rob (t d n l soften)
     local imp2
     if not imp and cls == "i" and type(pres) == "string" then

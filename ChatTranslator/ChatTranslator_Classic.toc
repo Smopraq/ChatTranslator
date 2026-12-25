@@ -3,7 +3,7 @@
 ## X-Note: 1.14 Classic Era file (_Classic suffix, read by Classic clients since 1.13.7). The 1.12 client reads ChatTranslator.toc instead.
 ## Notes: Offline chat translator: Slovak and Czech <-> English. Built-in phrase database and Wiktionary word lists. No internet, no external program.
 ## Author: L
-## Version: 0.8.40
+## Version: 0.8.41
 ## SavedVariables: ChatTranslatorDB
 Compat.lua
 Core.lua
@@ -23,6 +23,7 @@ Data_skLemmas.lua
 Data_csLemmas.lua
 Data_lang.lua
 Data_skEN.lua
+Data_forms.lua
 Reflexive.lua
 Data_gender.lua
 Context.lua

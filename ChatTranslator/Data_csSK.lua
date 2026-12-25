@@ -161,6 +161,10 @@ ChatTranslator.extraExpand["sk-en"] = {
     ["všech"] = "všetkých",
     ["všem"] = "všetkým",
     ["ve"] = "vo",
+    -- 0.8.41: weekdays ("v úterý" was "in the wombs")
+    ["úterý"] = "utorok", ["čtvrtek"] = "štvrtok", ["pátek"] = "piatok",
+    -- 0.8.41: "s náma" = with us, "jsem si jistý" = I'm sure
+    ["náma"] = "nami", ["váma"] = "vami", ["nima"] = "nimi", ["jistý"] = "istý", ["jistá"] = "istá", ["jistej"] = "istý", ["jistí"] = "istí",
     ["ke"] = "ku",
     ["pro"] = "pre",
     ["přes"] = "cez",

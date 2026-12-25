@@ -1,4 +1,4 @@
-ChatTranslator 0.8.40 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.41 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,25 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.41 More common words, Slovak and Czech -> English only. NEW FILE Data_forms.lua: restart the game once (/reload is not enough).
+       "He / she / it does" forms the addon could not find: "prichádza boss" = The boss comes, "tank zomiera" = The tank is
+       dying, "zůstává tady" = He stays here, "môj pes šteká" = My dog barks (was "bark").
+       Commands: "počúvaj ma" = Listen to me, "nestrácaj čas" = Don't lose time (was "I don't lose time"), "nakresli to" =
+       Draw it, "nehýb sa" = Don't move, "pospěš si" = Hurry up, "opatruj se" = Take care.
+       About 500 common words and forms that came out untranslated, each one read by hand: odtiaľto, nažive, navzájom,
+       odteraz, dlžím, nemôžte, nejspíš, nemůžete, nepůjdu, jakej ... 20 wrong or clumsy senses in the word lists corrected
+       ("vracia sa" = He is returning, the list said "vomit"; zůstávat = stay, odmítat = refuse).
+       Real words are no longer "corrected" into other words: "som na severe" = I am in the north (was "on the
+       server"), "pátek" was "cloth", "je to dráma" was "It's dragon". 292 such words now stay as typed when there is
+       no English for them yet. Compass: "na juhu" = in the south, "choď na východ" = Go east.
+       Czech weekdays: "v úterý" = On Tuesday (was "In the wombs"), "ve čtvrtek", "v pátek"; "v sobotu mám čas" = I have
+       time on Saturday (was "for Nil").
+       Common lines that came out broken: "máš pravdu" = You're right (was "Do you are right?"), "nie som si istý" /
+       "nejsem si jistý" = I'm not sure (was "I am not you are certain"), "hneď som tam" = I'll be right there, "jdeš s
+       náma?" = Are you going with us? (was "with we"), "práve som prišiel" = I just came (was "Just I came"), "len ja
+       mám kľúč" = Only I have the key (was "Just I"), "lepšia ako tvoja" = better than yours, "musím ještě něco
+       udělat" = I still have to do something.
+       Not changed: English -> Slovak / Czech, and word order in longer sentences (the next big job).
 0.8.40 "ho ho ho!" stays as it is (was "Him him him!"), also "ho ho hooo", "Ho-ho-ho" and "hohoho". Other sounds that are
        also small Slovak or Czech words ("da da da", "ta ta ta") do not make a line Slovak any more.
        "chceš ho?" = Do you want him? still works.

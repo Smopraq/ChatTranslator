@@ -31,7 +31,7 @@ end
 -- r = nearly always with si, so "všimol si" is "he noticed".
 local SA = {
     "vratit|vratit|return|returned||pw",
-    "vracat|vracet:vrac:i|return|returned|returning|",
+    "vracat vracat:vraci:a|vracet:vrac:i|return|returned|returning|",   -- 0.8.41: vraciam, vracia
     "naucit|naucit|learn|learned||p",
     "ucit|ucit|learn|learned|learning|",
     "stratit|ztratit|get lost|got lost||pv",

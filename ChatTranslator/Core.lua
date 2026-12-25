@@ -970,14 +970,14 @@ end
 local function verbEntry(inf, en, cz)
     local e3, ep = en3(en), enPast(en)
     local function cut(n) return strsub(inf, 1, -n - 1) end
-    local forms, past, pf, pp
+    local forms, past, pf, pp, czImp
     if cz then
         local x, ps, pr
-        if strfind(inf, "ovat$") then x = cut(4); pr = { "uju", "ujes", "uje", "ujeme", "ujete", "ujou" }; ps = x .. "oval"
+        if strfind(inf, "ovat$") then x = cut(4); pr = { "uju", "ujes", "uje", "ujeme", "ujete", "ujou" }; ps = x .. "oval"; czImp = x .. "uj"
         elseif strfind(inf, "nout$") then
             x = cut(4); pr = { "nu", "nes", "ne", "neme", "nete", "nou" }
             if strfind(x, "[aeiouy]$") then ps = x .. "nul" else ps = x .. "l" end
-        elseif strfind(inf, "at$") then x = cut(2); pr = { "am", "as", "a", "ame", "ate", "aji" }; ps = x .. "al"
+        elseif strfind(inf, "at$") then x = cut(2); pr = { "am", "as", "a", "ame", "ate", "aji" }; ps = x .. "al"; czImp = x .. "ej"
         elseif strfind(inf, "it$") then x = cut(2); pr = { "im", "is", "i", "ime", "ite", "i" }; ps = x .. "il"
         elseif strfind(inf, "et$") then x = cut(2); pr = { "im", "is", "i", "ime", "ite", "i" }; ps = x .. "el"
         elseif strfind(inf, "[sz]t$") then x = cut(1); ps = x .. "l"          -- odnést -> odnesl
@@ -1004,8 +1004,11 @@ local function verbEntry(inf, en, cz)
         end
         return nil
     end
-    return { inf, forms, nil, past, { en, e3, ep } }
+    return { inf, forms, nil, past, { en, e3, ep }, imp = czImp }
 end
+-- for Data_forms.lua
+CT._en3 = en3
+CT._enPast = enPast
 
 local function cleanEn(v)
     if type(v) ~= "string" then return nil end
@@ -1044,12 +1047,26 @@ local function aspectOf(pair, inf, cz)
 end
 CT.AspectOf = aspectOf
 
-local function findVerb(pair, w, cz)
+local function findVerb(pair, w, cz, third)
     local c = verbCands(w, cz)
+    if third then
+        -- 0.8.41: "he / she / it does" forms have no ending of their own
+        -- (prichadza -> prichadzat, trapi -> trapit, vracia -> vracat)
+        c = {}
+        if strfind(w, "ia$") then tinsert(c, strsub(w, 1, -3) .. "at") end
+        if strfind(w, "a$") then tinsert(c, w .. "t")
+        elseif strfind(w, "i$") then
+            local b = strsub(w, 1, -2)
+            tinsert(c, b .. "it"); tinsert(c, b .. (cz and "et" or "iet"))
+        end
+    end
     for i = 1, tgetn(c) do
         local en = verbLemma(pair, c[i], cz)
         if en then return c[i], en end
     end
+    -- a guessed "he does" form never goes on to a guessed prefix as well
+    -- (ostava is not o + stavat)
+    if third then return nil end
     -- nazbierať: na + zbierať
     local pre = cz and CS_PREFIX or SK_PREFIX
     for i = 1, tgetn(c) do
@@ -1221,11 +1238,49 @@ function CT.Analyze(pair, w, known, nounCtx)
         local v = nounAdj(cz and pair.lemmas.cs or pair.lemmas.sk, w)
         if v then put(pair, P, w, v); cache[ck] = true; return true end
     end
+    -- 0.8.41: a form that Wiktionary's own tables list (Data_forms.lua)
+    if not known and CT.formLookup then
+        local fv, fk = CT.formLookup(pair, w, cz)
+        if fv then
+            put(pair, P, w, fv, fk)
+            if fk == "inf" then pair.infinitive[w] = true end
+            -- no "is doing" guesses for a form that comes as it is
+            if type(fk) == "number" then pair.aspectUnknown[w] = true end
+            cache[ck] = true
+            return true
+        end
+    end
     local inf, en, viaPrefix = findVerb(pair, w, cz)
     if not inf and neg then inf, en, viaPrefix = findVerb(pair, neg, cz) end
     local hInf, hEn = CT.habitual(pair, w, cz)
     if not hInf and neg then hInf, hEn = CT.habitual(pair, neg, cz) end
     if hInf then inf, en, viaPrefix = hInf, hEn, nil end
+    -- 0.8.41: "prichadza" = he comes: a dictionary verb's third person, only
+    -- for a word that has no noun or adjective reading and does not follow
+    -- a preposition or "my / this"
+    local third, thirdNeg
+    if not inf and not known and not nounCtx and strlen(w) >= 5 and strfind(w, "[ai]$")
+       and not nounAdj(cz and pair.lemmas.cs or pair.lemmas.sk, w) then
+        inf, en, viaPrefix = findVerb(pair, w, cz, true)
+        if not inf and neg and strlen(neg) >= 5 then
+            inf, en, viaPrefix = findVerb(pair, neg, cz, true)
+            thirdNeg = inf and true or nil
+        end
+        third = inf and true or nil
+        -- a Slovak verb on a line that was read as Czech ("otvara sa
+        -- brana"): only this one form is added
+        if not inf and cz and not neg then
+            local si, se = findVerb(pair, w, false, true)
+            local e = si and verbEntry(si, se, false)
+            if e then
+                local asp = aspectOf(pair, si, false)
+                put(pair, P, w, asp == "pf" and ("will " .. e[5][1]) or e[5][2], 3)
+                if asp ~= "impf" then pair.aspectUnknown[w] = true end
+                cache[ck] = true
+                return true
+            end
+        end
+    end
     if inf and CT.ExpandVerbs then
         local e = verbEntry(inf, en, cz)
         if e then
@@ -1243,6 +1298,24 @@ function CT.Analyze(pair, w, known, nounCtx)
             if CT.englishBase and not strfind(e[5][3], " ") then CT.englishBase[e[5][3]] = e[5][1] end
             local out, info = {}, {}
             CT.ExpandVerbs({ e }, out, info)
+            -- 0.8.41: after two consonants the command ends in -i like "he
+            -- will ..." without its accent (nakresli, pusti, skonci). For
+            -- a perfective verb chat means the command
+            if e.perf then
+                for k, v in pairs(out) do
+                    if info[k] == "imp" and strfind(k, "[bcdfghjklmnprstvz][bcdfghjklmnprstvz]i$") then
+                        put(pair, P, keyOf(pair, k), v, "imp")
+                    end
+                    -- typed with its accent (nakreslí) it is "he will draw"
+                    if info[k] == 3 and strfind(k, "[bcdfghjklmnprstvz][bcdfghjklmnprstvz]\195\173$") then
+                        local ak = "\3" .. k
+                        P[ak] = v
+                        pair.verbKind[ak] = 3
+                        pair.accExact = pair.accExact or {}
+                        pair.accExact[k] = ak
+                    end
+                end
+            end
             -- present forms first, so they win over an imperative spelled
             -- the same without accents
             for pass = 1, 2 do
@@ -1257,6 +1330,13 @@ function CT.Analyze(pair, w, known, nounCtx)
             end
             for k, v in pairs(out) do
                 if info[k] == "imp" then CT.AccExact(pair, P, k, v) end
+            end
+            -- 0.8.41: a third person the endings above do not make (vracia)
+            if third and P[w] == nil then
+                local b = e[5][1]
+                if thirdNeg then put(pair, P, w, e.perf and ("won't " .. b) or ("doesn't " .. b), 3)
+                else put(pair, P, w, e.perf and ("will " .. b) or e[5][2], 3) end
+                if e.aspectUnknown then pair.aspectUnknown[w] = true end
             end
             if P[w] then cache[ck] = true; return true end
         end
@@ -1370,6 +1450,10 @@ end
 local function fuzzyRaw(pair, word)
     local w = CT.lower(word)
     if strfind(w, "[^%a\128-\255]") then return nil end -- letters only
+    -- 0.8.41: a real word we have no English for (Data_forms.lua: Wiktionary
+    -- lists this exact form) is not a typo of another word ("pátek" is not
+    -- "látek"); it stays as typed
+    if CT.realForm and CT.realForm[CT.stripAccents(w)] then return nil end
     -- a correct word of the other language is not a typo
     local other = pair.otherPair and CT.pairs[pair.otherPair]
     if other and other.phrases[w] then return nil end
@@ -5901,6 +5985,7 @@ function Q.oneClause(pair, toks, a, b, first)
         local g = pps[i]
         if g.day and (g.prep == "v" or g.prep == "ve" or g.prep == "vo") then
             local e = strgsub(tostring(Q.headEnglish(pair, toks[g.head])), "^on ", "")
+            if toks[g.head].key == "stredu" then e = "wednesday" end   -- 0.8.41: alone it is "middle"
             setKey(pair, toks[g.a], "on"); setKey(pair, toks[g.head], strupper(strsub(e, 1, 1)) .. strsub(e, 2))
         end
         local w = base and g.prep and Q.VPREP[splitFirst(base) .. " " .. g.prep]
@@ -7520,6 +7605,34 @@ function CT.wishA(v, mid, what)
     end
     return v .. " " .. mid .. "a " .. what
 end
+-- 0.8.41: two words the word lists cannot tell apart.
+-- "len ja mám kľúč" = Only I have the key ("práve som prišiel" = I just came).
+-- Czech "ve středu" = on Wednesday (read like the Slovak "v stredu"), but it
+-- stays "in the middle" where somebody stands (stůj ve středu, boss je ve
+-- středu) or a place follows (ve středu mapy).
+-- (one table: this file is at Lua's limit of 200 local variables)
+CT.OM = {}
+CT.OM.LEN_PRON = keySet("ja ty on ona ono my vy oni ony")
+CT.OM.LEN = keySet("len jen jenom enom")
+CT.OM.STANDS = keySet("stoj stuj stojte stujte stojim stojis stoji stojime stojite stoja stat stal stala stali postav postavte postavit zostan zostante zustan zustante zostat zustat drz drzte")
+CT.OM.IS_AT = keySet("je su sou jsou stoji")
+CT.OM.PARTS = keySet("mapy mistnosti miestnosti haly ringu areny mesta lesa mostu kruhu jeskyne jaskyne tabora hradu jezera obrazovky salu sveta chodby skupiny")
+CT.OM.MOBS = keySet("boss bossa mob mobi moby mobove add addi addy portal truhla chest totem")
+function CT.onlyMiddle(pair, toks)
+    local stand, mob
+    for i = 1, tgetn(toks) do
+        local t, nx = toks[i], toks[i + 1]
+        local k, o = t.key, CT.stripAccents(CT.lower(t.orig or ""))
+        if nx and CT.OM.LEN[o] and CT.OM.LEN_PRON[nx.key] then
+            setKey(pair, t, "only")
+        elseif nx and o == "ve" and nx.key == "stredu" and not stand and not (mob and toks[i - 1] and CT.OM.IS_AT[toks[i - 1].key])
+           and not (toks[i + 2] and CT.OM.PARTS[CT.stripAccents(CT.lower(toks[i + 2].orig or ""))]) then
+            t.key = "v"
+        end
+        if CT.OM.STANDS[o] or CT.OM.STANDS[k] then stand = true end
+        if CT.OM.MOBS[o] or CT.OM.MOBS[k] then mob = true end
+    end
+end
 function CT.fixPreps(s)
     local ws = {}
     for w in gfind(s, "%S+") do tinsert(ws, w) end
@@ -7535,6 +7648,9 @@ function CT.fixPreps(s)
         if a == "right" and not (ws[i - 1] and strfind(" a the no any have ", " " .. strlower(ws[i - 1]) .. " ", 1, true)) then r = nil end
         if a == "time" and ws[i - 1] and strlower(ws[i - 1]) == "much" then r = nil end
         if nx == "time" or nx == "monday" or nx == "purpose" then r = nil end
+        -- 0.8.41: "I have time on Friday" (only Monday was known here);
+        -- "think about Saturday", "plan for Saturday" keep their word
+        if r and a == "time" and strfind(" tuesday wednesday thursday friday saturday sunday ", " " .. strgsub(nx, "%p", "") .. " ", 1, true) then r = nil end
         if r == "-" then ws[i + 1] = "" elseif r then ws[i + 1] = r end
         if (a == "time") and ws[i + 1] == "to" and nx == "the" then ws[i + 1] = "for" end
         end
@@ -7547,6 +7663,36 @@ function CT.fixPreps(s)
         return e .. " " .. v .. "ing"
     end)
     s = strgsub(s, "([Ee])ntered the guild", function(e) return (e == "E" and "J" or "j") .. "oined the guild" end)
+    -- 0.8.41: "Just I came" = I just came; "have to still to feed" = still
+    -- have to feed; "better than my" = better than mine
+    s = strgsub(s, "^([Jj])ust (%a+) ", function(j, p)
+        if strfind(" i we you he she they ", " " .. strlower(p) .. " ", 1, true) then
+            if j == "J" and p ~= "I" then p = strupper(strsub(p, 1, 1)) .. strsub(p, 2) end
+            return p .. " just "
+        end
+        return j .. "ust " .. p .. " "   -- (nil would delete the match in Lua 5.0)
+    end)
+    s = strgsub(s, " have to still to ", " still have to ")
+    s = strgsub(s, " has to still to ", " still has to ")
+    s = strgsub(s, " must still to ", " still must ")
+    s = strgsub(s, " than my([%.,!%?])", " than mine%1")
+    s = strgsub(s, " than my$", " than mine")
+    s = strgsub(s, " than your([%.,!%?])", " than yours%1")
+    s = strgsub(s, " than your$", " than yours")
+    -- weekdays take a capital ("on friday")
+    if strfind(s, "day", 1, true) then
+        s = " " .. s .. " "
+        -- twice: "saturday sunday" share the space between them
+        for _ = 1, 2 do
+            s = strgsub(s, "([^%a])([mtwfs]%a+day)([^%a])", function(a, d, b)
+                if strfind(" monday tuesday wednesday thursday friday saturday sunday ", " " .. d .. " ", 1, true) then
+                    d = strupper(strsub(d, 1, 1)) .. strsub(d, 2)
+                end
+                return a .. d .. b
+            end)
+        end
+        s = strsub(s, 2, -2)
+    end
     s = strgsub(s, " it to do$", " to do it")
     s = strgsub(s, " it to do([%.!%?])", " to do it%1")
     s = strgsub(s, " be problem", " be a problem")
@@ -7773,6 +7919,7 @@ translateImpl = function(pair, msg, opts)
         end
         -- 0.8.26: a typo with two possible fixes: the words around it decide
         if pair.typos then CT.typoContext(pair, toks) end
+        if pair.lemmas then CT.onlyMiddle(pair, toks) end
         if pair.idioms then CT.matchIdioms(pair, toks) end
         -- "otcov meč" = father's sword, but "bez otcov" = without fathers:
         -- a possessive spelled like a noun form is read as possessive only
