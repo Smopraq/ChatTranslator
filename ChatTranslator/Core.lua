@@ -1672,7 +1672,8 @@ function CT.matchIdioms(pair, toks)
             local ks = {}
             for j = i, i + n - 1 do ks[j - i + 1] = toks[j].wraw or toks[j].key end
             local key = tconcat(ks, " ")
-            if I[key] then
+            -- (0.8.42: "bez teba by sme to nedali" is "would", not the idiom)
+            if I[key] and not (toks[i - 1] and toks[i - 1].key == "by") then
                 toks[i] = { key = key, phrase = true, idiom = true }
                 for j = 1, n - 1 do tremove(toks, i + 1) end
                 break
@@ -5339,7 +5340,7 @@ end
 function Q.nounGroup(pair, toks, p, b)
     local g = { a = p }
     local t = toks[p]
-    if Q.WPREP[t.key] or strfind(" pri u po pod nad pred cez pres okolo ", " " .. t.key .. " ", 1, true) then
+    if Q.WPREP[t.key] or strfind(" pri u po pod nad pred cez pres okolo medzi mezi ", " " .. t.key .. " ", 1, true) then
         g.prep = t.key; p = p + 1
         if p > b then return nil end
         if Q.DAYS[toks[p].key] and p == g.a + 1 then g.day = true end
@@ -5423,12 +5424,14 @@ function Q.subjScore(pair, g, toks, v, question)
     end
     if Q.AGENT[v.base or ""] and not name and type(e) == "string" or Q.AGENT[v.base or ""] and pl and e == nil then
         local _, _, last = strfind(type(e) == "string" and e or k, "(%a+)$")
+        last = last or ""   -- a word that ends in a digit or a sign
         if not (Q.ROLE[last] or Q.KIN[last] or L.sk.anim[k] or L.cs.anim[k] or strfind(k, "ci$") or strfind(" people group guild players they ", " " .. last .. " ", 1, true)) and (v.base ~= "have" or g.a > v.i) then s = s - 3 end
     elseif Q.AGENT[v.base or ""] and e == nil and not name and not Q.ROLE[k] and v.dat and g.a > v.i then s = s - 3 end
     -- "stratil meč" = he lost the sword ("stratil sa meč" = it got lost, CT.markSaSi)
     if CT.saForm and CT.saForm(vk) and not name and g.a > v.i and not v.acc and not v.refl and not question
        and not Q.ROLE[k] and not L.sk.anim[k] and not L.cs.anim[k] then
         local _, _, last = strfind(type(e) == "string" and e or k, "(%a+)$")
+        last = last or ""
         if not (Q.ROLE[last] or Q.KIN[last] or strfind(k, "ci$") or strfind(" people group guild players monster mob boss ", " " .. last .. " ", 1, true)) then s = s - 5 end
     end
     if not question and g.a > v.i and not name and not pl and not v.acc and not v.refl and not v.dat and not Q.ROLE[k]
@@ -5504,10 +5507,14 @@ function Q.oneClause(pair, toks, a, b, first)
     -- a hand phrase or template for the whole part wins
     for m = a, b do
         local t = toks[m]
-        if strfind(t.key, "^\3w:") or t.phrase or t.pre or t.gv then return Q.why("marked " .. m) end
+        if (strfind(t.key, "^\3w:") or t.phrase or t.pre or t.gv) and not t.natinf then return Q.why("marked " .. m) end
         if t.ord then return Q.why("built " .. m) end    -- CT.markSaSi put it in order
     end
     if CT.orderKeep[wordsKey(toks, a, b)] then return Q.why("keep") end
+    -- 0.8.42: "by" makes the past form "would" (kúpil by som = I would buy)
+    local by
+    for m = a, b do if toks[m].key == "by" or toks[m].key == "bych" or toks[m].key == "bys" then by = by and -1 or m end end
+    if by == -1 then return Q.why("two by") end
     -- question word
     local p = a
     while p < b and Q.SKIP[toks[p].key] and not Q.TIME[toks[p].key] do p = p + 1 end
@@ -5566,7 +5573,7 @@ function Q.oneClause(pair, toks, a, b, first)
     for m = p, b do
         local t = toks[m]
         local x = t.key
-        if Q.STOP[x] and not (refl and m == refl) then return Q.why("stop " .. x) end
+        if Q.STOP[x] and not (refl and m == refl) and m ~= by then return Q.why("stop " .. x) end
         if Q.BE3[x] and not (x == "je" and vi) or Q.WILL[x] then
             if vi and not amb then return Q.why("two verbs") end
             vi = m; amb = false
@@ -5624,10 +5631,26 @@ function Q.oneClause(pair, toks, a, b, first)
         end
         v.key = x; v.i = vi
     end
+    if by then
+        if v.kind ~= "past" or v.refl or not v.base then return Q.why("by") end
+        if v.tense == "past" then
+            if v.base == "have" and inf then v.base = "should"
+            else
+                if inf then return Q.why("by + inf") end
+                inf = nil; v.inf = strgsub(v.base, "^to ", ""); v.base = "would"; v.used = by
+            end
+            v.tense = "mod"; v.word = nil
+        end
+        v.would = true
+        if toks[by].key == "bych" then who = "i" elseif toks[by].key == "bys" then who = "you" end
+    end
+    -- "mám počkať?" = should I wait, "nemáš tam chodiť" = you shouldn't go there
+    if v.base == "have" and inf and v.tense == "pres" and (v.neg or wh or ask) then v.base = "should"; v.tense = "mod"; v.prog = nil end
     pair.orderAsk = (wh or ask) and true or false
     -- the rest of the words
     local groups, clit, time, loc, mid, pps = {}, {}, {}, {}, {}, {}
     local late, whnoun, aux
+    local tail = {}
     local m = p
     -- "ake staty mas"
     if wh and wh.det and not (Q.BE3[toks[m].key] and not wh.prep) and m ~= vi then
@@ -5637,7 +5660,16 @@ function Q.oneClause(pair, toks, a, b, first)
     while m <= b do
         local t = toks[m]
         local x = t.key
-        if m == vi or m == v.used or m == refl then m = m + 1
+        if m == vi or m == v.used or m == refl or m == by then m = m + 1
+        -- 0.8.42: "ako ja", "nez vcera": the rest is compared, it stays last
+        elseif (x == "ako" or x == "jako" or x == "nez") and m > vi and m < b then v.rest = m; m = b + 1
+        elseif (x == "velmi" or x == "moc" or x == "strasne" or x == "hrozne" or x == "fakt" or x == "dost" or x == "celkom" or x == "docela") and toks[m + 1] and m < b and Q.ADVT[toks[m + 1].key] then
+            setKey(pair, t, x == "dost" and "pretty" or (x == "fakt" and "really") or (x == "celkom" or x == "docela") and "quite" or "very")
+            setKey(pair, toks[m + 1], Q.ADVT[toks[m + 1].key]); tinsert(loc, m); tinsert(loc, m + 1); v.adv = true; m = m + 2
+        elseif (x == "velmi" or x == "moc" or x == "strasne" or x == "hrozne") and not (toks[m + 1] and m < b and (Q.adjish(pair, toks[m + 1]) or Q.nounish(pair, toks[m + 1]))) then
+            v.tail = (x == "velmi" or x == "moc") and "very much" or "terribly"; m = m + 1
+        elseif x == "skoro" and m == vi - 1 and v.tense == "past" then tinsert(mid, "almost"); m = m + 1
+        elseif x == "predtym" or x == "predtim" then setKey(pair, t, "before"); tinsert(time, m); m = m + 1
         elseif m == inf then m = m + 1
         elseif COND_AUX[x] and v.kind == "past" and not (x == "si" and aux) then
             if x == "si" and pair.czLine and strlower(t.orig or "") == "si" then -- for oneself
@@ -5682,8 +5714,16 @@ function Q.oneClause(pair, toks, a, b, first)
                 if m < vi and strfind(" teba tebe mna mne ", " " .. x .. " ", 1, true) then v.front = true end
                 tinsert(clit, m); m = m + 1
             elseif v.be and wh and x == "dalsi" and m == b then setKey(pair, t, "next"); Q.keepEdit = m; return Q.why("next")
+            -- 0.8.42: "už mám lepší" = I already have a better one
+            elseif m == b and m > vi and (t.cmp or Q.adjish(pair, t) or strfind(x, "[sj]s?i$") and type(tokEnglish(pair, t)) == "string" and not VK(pair, t)) and not Q.ADVT[x] and strfind(x, "[yiuea]$") and v.base == "have" and tgetn(groups) == 0 then
+                local e = strgsub(tostring(tokEnglish(pair, t)), "^the ", "")
+                setKey(pair, t, article(e) .. " " .. e .. " one"); tinsert(loc, 1, m); v.adv = true; m = m + 1
             else return Q.why("word " .. x) end
         end
+    end
+    -- 0.8.42: "za chvíľu to začína": the thing starts, "it" is no object
+    if not who and tgetn(groups) == 0 and (not v.inf or v.would) and not inf and (v.kind == 3 or v.kind == "past" and strfind(v.key, "lo$")) and v.base and Q.INTR[splitFirst(v.inf or v.base)] and not wh then
+        for i = 1, tgetn(clit) do if toks[clit[i]].key == "to" then tremove(clit, i); who = "it"; v.adv = true; break end end
     end
     if inf then
         local e = tokEnglish(pair, toks[inf])
@@ -5691,7 +5731,7 @@ function Q.oneClause(pair, toks, a, b, first)
         if v.base == "go" and v.prog then e = "to " .. strgsub(e, "^to ", "") end
         v.inf = strgsub(e, "^to ", "")
         if v.base == "know" then v.base = "can"; v.tense = v.tense == "pres" and "mod" or v.tense; v.prog = nil; if v.tense ~= "mod" then return Q.why("know past") end end
-        if not (v.tense == "mod" or strfind(" want need try like go start stop come forget plan ", " " .. v.base .. " ", 1, true)) then return Q.why("inf after " .. v.base) end
+        if not (v.tense == "mod" or strfind(" have to want need try like go start stop come forget plan ", " " .. v.base .. " ", 1, true)) then return Q.why("inf after " .. v.base) end
     elseif v.tense == "mod" then return Q.why("modal alone") end
     if v.kind == "past" and not who and strfind(v.key, "l[iy]$") == nil then v.third = true end
     -- the noun that belongs to the question word: "aku mas zbran", "v akej si guilde"
@@ -5701,7 +5741,7 @@ function Q.oneClause(pair, toks, a, b, first)
             if not g.det and g.a > vi and not whnoun then whnoun = g; tremove(groups, i); break end
         end
         local u = whnoun and whnoun.a > vi and groups[1]
-        if u and not u.det and u.a == whnoun.b + 1 and tokEnglish(pair, toks[whnoun.head]) == toks[whnoun.head].key then
+        if u and not u.det and u.a == whnoun.b + 1 and (tokEnglish(pair, toks[whnoun.head]) or toks[whnoun.head].key) == toks[whnoun.head].key then
             whnoun.b = u.b; whnoun.head = u.head; tremove(groups, 1)
         end
         if not whnoun and wh.en ~= "many" then return Q.why("which what") end
@@ -5762,10 +5802,15 @@ function Q.oneClause(pair, toks, a, b, first)
     if n > 1 then return Q.why("objects") end
     -- does it need any change?
     if not wh and not ask then
-        local moved = v.front or v.too
+        local moved = v.front or v.too or v.would or v.tail or v.adv or v.base == "should"
         for i = 1, n do if groups[i].a < vi then moved = true end end
         for i = 1, tgetn(pps) do if pps[i].a < vi and not (subj and pps[i].a > subj.a) and (who or subj and subj.a > vi or toks[pps[i].a + 1].key == "tebou" or pps[i].pron) then moved = true end end
         if subj and subj.a > vi then moved = true end
+        -- 0.8.42: "dnes to už nestihnem", "nepoznám tu nikoho"
+        for i = 1, tgetn(clit) do
+            if clit[i] < vi - 1 and (tgetn(time) > 0 or v.uz) and who then moved = true end
+            for j = 1, tgetn(loc) do if loc[j] > vi and clit[i] > loc[j] then moved = true end end
+        end
         if v.be then return Q.why("copula statement") end
         if v.willbe then return Q.why("will be statement") end
         if not moved and v.key == "hra" and subj and subj.b < vi and tokEnglish(pair, toks[subj.head]) then
@@ -5781,7 +5826,7 @@ function Q.oneClause(pair, toks, a, b, first)
         if vi == a and b == vi + 1 and not Q.NOBODY[toks[b].key] and not subj then return Q.why("short") end
     elseif not wh then
         -- yes / no question: only a named subject needs the work
-        if not subj and not (n > 0 and (groups[1].a < vi or v.uz and v.tense == "past")) then return Q.why("plain question") end
+        if not subj and not v.would and v.base ~= "should" and not (n > 0 and (groups[1].a < vi or v.uz and v.tense == "past")) then return Q.why("plain question") end
         if v.be and tgetn(pps) + tgetn(loc) + n == 0 then return Q.why("be question") end
     end
     -- pronouns: what they are to the verb
@@ -5921,7 +5966,7 @@ function Q.oneClause(pair, toks, a, b, first)
             local main = v.base
             if v.tense == "fut" then X = neg and "won't" or "will"
             elseif v.tense == "past" then X = neg and "didn't" or "did"
-            elseif v.tense == "mod" then X = neg and (({ can = "can't", must = "mustn't", could = "couldn't", should = "shouldn't" })[v.base]) or v.base; main = nil
+            elseif v.tense == "mod" then X = neg and (({ can = "can't", must = "mustn't", could = "couldn't", should = "shouldn't", would = "wouldn't" })[v.base]) or v.base; main = nil
             elseif dur then X = plurS and "have" or sj == "i" and "have" or "has"; main = "been " .. Q.ingOf(v.base)
                 if v.base == "have" or v.base == "know" or v.base == "be" then return Q.why("dur") end
             elseif v.prog then X = neg and (bew == "am" and "aren't" or bew .. "n't") or bew; main = Q.ingOf(v.base)
@@ -5930,7 +5975,7 @@ function Q.oneClause(pair, toks, a, b, first)
             local _, _, st = strfind(main or "", "^be (%a+.*)$")
             if st and v.tense == "past" then X = (plurS and "were" or "was") .. (neg and "n't" or ""); main = st end
             put(X); putSubj(); put(midw); put(main)
-            if v.inf then put((v.tense == "mod" and "" or "to ") .. v.inf) end
+            if v.inf then put(((v.tense == "mod" or v.base and strfind(v.base, " to$")) and "" or "to ") .. v.inf) end
         end
     else
         putSubj()
@@ -5942,7 +5987,7 @@ function Q.oneClause(pair, toks, a, b, first)
             put(midw); put(v.base)
         elseif v.tense == "past" then
             if neg then put("didn't"); put(midw); put(v.base) else put(midw); put(v.word) end
-        elseif modal then put(neg and (({ can = "can't", must = "mustn't", could = "couldn't", should = "shouldn't" })[v.base]) or v.base); put(midw)
+        elseif modal then put(neg and (({ can = "can't", must = "mustn't", could = "couldn't", should = "shouldn't", would = "wouldn't" })[v.base]) or v.base); put(midw)
         elseif v.dur and v.uz and not neg and not v.inf and not Q.STATIVE[v.base] then
             local h = (plurS or sj == "i") and "have" or "has"
             if sj then list[tgetn(list)] = Q.newTok(pair, sj .. (h == "have" and "'ve" or "'s"), cl) else put(h) end
@@ -5956,8 +6001,9 @@ function Q.oneClause(pair, toks, a, b, first)
             if neg then put(third and "doesn't" or "don't"); put(midw); put(v.base)
             else put(midw); put(third and en3(v.base) or v.base) end
         end
-        if v.inf then put((modal and "" or "to ") .. v.inf) end
+        if v.inf then put(((modal or strfind(v.base, " to$")) and "" or "to ") .. v.inf) end
     end
+    if v.rest then for x = v.rest, b do tinsert(tail, toks[x]) end end
     -- what comes after the verb
     local ditr = base and Q.DITR[splitFirst(base)]
     if dat and not acc and n > 0 and base == "return" then
@@ -6010,6 +6056,7 @@ function Q.oneClause(pair, toks, a, b, first)
     if v.too then put("too") end
     if v.tail then put(v.tail) end
     for i = 1, tgetn(time) do if time[i] == "please" then put("please") elseif not front[time[i]] then tinsert(list, toks[time[i]]) end end
+    for i = 1, tgetn(tail) do tinsert(list, tail[i]) end
     if CT.ORDERDEBUG then Q.why("ok") end
     CT.relay(toks, a, b, list)
     toks.ordered = true
@@ -6051,7 +6098,7 @@ end
 CT.orderKeep = {}
 function CT.markClauses(pair, toks)
     local n = tgetn(toks)
-    if n < 2 or n > 24 or not pair.englishGrammar then return end
+    if n < 2 or n > 24 or not pair.englishGrammar or CT.plainRetry then return end
     local keep = {}
     for i = 1, n do keep[i] = { toks[i].phrase, toks[i].typo } end
     CT.tplLits = nil
@@ -7454,6 +7501,7 @@ end
 CT._tokEnglish = function(pair, t) return tokEnglish(pair, t) end
 CT._VK = function(pair, t) return VK(pair, t) end
 CT._setTok = setTok
+CT._INF, CT._tokEnglish, CT._VK = INF, tokEnglish, VK
 CT._adj = function(L, w) return adjOnly(L, w) end
 CT.CLAUSE_W = CLAUSE_W
 -- for Reflexive.lua
@@ -7845,6 +7893,14 @@ function CT.Translate(pairId, msg, opts)
     -- 0.8.23: the whole line, for pairs split by a comma ("buď ..., alebo ...")
     pair.lineText, pair.conjAni, pair.linePast, pair.subjG, pair.subjLast, pair.subjObj, pair.subjOpen = strlower(msg), nil, nil, nil, nil, nil, nil
     local ok, r1, r2, r3, r4 = pcall(translateImpl, pair, msg, opts)
+    -- 0.8.42: a fault in a sentence rule must not cost the line: once more
+    -- without the rules that rebuild sentences
+    if not ok and pair.englishGrammar then
+        CT.plainRetry = true
+        CT.retries = (CT.retries or 0) + 1
+        ok, r1, r2, r3, r4 = pcall(translateImpl, pair, msg, opts)
+        CT.plainRetry = nil
+    end
     pair.inLine, pair.lineText, pair.conjAni = nil, nil, nil
     if base then
         pair.phrases, pair.verbKind, pair.infinitive, pair.expand = base[1], base[2], base[3], base[4]
@@ -7871,6 +7927,7 @@ translateImpl = function(pair, msg, opts)
     local evidence = not pair.needEvidence
     local short, weakSeen = { n = 0 }, 0
     pair.fuzzyBudget = 8
+    pair.natHit, pair.natNoun, pair.natWait, pair.natSeg = nil, nil, nil, nil
     local segVerb = false   -- a verb in the parts before this comma
     pair.firstVK = nil   -- kind of the line's first word (1 = "I" form), for FixEnglish
     local pos, len = 1, strlen(text)
@@ -7897,6 +7954,7 @@ translateImpl = function(pair, msg, opts)
         pair.prevVerb = segVerb
         for i = 1, tgetn(toks) do if VK(pair, toks[i]) then segVerb = true end end
         if strfind(sep, "[%.!%?;:]") then segVerb = false end
+        pair.natBreak = strfind(sep, "[%.!%?;:]") and true or nil   -- for Natural.lua
         if pair.firstVK == nil then pair.firstVK = (toks[1] and VK(pair, toks[1])) or false end
         -- forms no list holds: find their dictionary word (upratoval -> upratovať)
         if pair.lemmas then
@@ -7921,6 +7979,8 @@ translateImpl = function(pair, msg, opts)
         if pair.typos then CT.typoContext(pair, toks) end
         if pair.lemmas then CT.onlyMiddle(pair, toks) end
         if pair.idioms then CT.matchIdioms(pair, toks) end
+        -- 0.8.42: sentences English builds in another way (Natural.lua)
+        if pair.englishGrammar and CT.natTokens and not CT.plainRetry and not pcall(CT.natTokens, pair, toks) then CT.natErrors = (CT.natErrors or 0) + 1 end
         -- "otcov meč" = father's sword, but "bez otcov" = without fathers:
         -- a possessive spelled like a noun form is read as possessive only
         -- right before a noun, and not after a preposition or "veľa"
@@ -7977,7 +8037,7 @@ translateImpl = function(pair, msg, opts)
             end
             known = known + k
             unknown = unknown + u
-            if not evidence then evidence = hasEvidence(pair, toks) end
+            if not evidence then evidence = hasEvidence(pair, toks) or pair.natHit end
             if pair.englishGrammar then weakSeen = weakSeen + shortWords(pair, toks, short) end
             local prev = outParts[tgetn(outParts)]
             if prev and strfind(prev, ",$") then res = lowerFirst(res) end
@@ -8109,6 +8169,10 @@ translateImpl = function(pair, msg, opts)
     end
     result = restore(result, store)
     result = upperFirst(result)
+    if pair.englishGrammar and CT.natEnglish then
+        local okn, better = pcall(CT.natEnglish, result, msg)
+        if okn then result = upperFirst(better) else CT.natErrors = (CT.natErrors or 0) + 1 end
+    end
     if opts.noAccents then result = CT.stripAccents(result) end
     -- words that were not translated: colour them, or drop only the marks
     result = strgsub(result, "\1", opts.unknownStart or "")

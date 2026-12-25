@@ -1,4 +1,4 @@
-ChatTranslator 0.8.41 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.42 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,20 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.42 More natural sentences, Slovak and Czech -> English only. NEW FILE Natural.lua: restart the game once (/reload is not
+       enough).
+       Whole sentence types are now rebuilt in English order instead of word by word:
+       "hrám už od roku 2006" = I've been playing since 2006 (was "I play already from year 2006"), "ešte som nebol v tejto
+       dungeone" = I haven't been to this dungeon yet, "hovoril som ti, že tam nemáš chodiť" = I told you not to go there,
+       "koľko nás je?" = How many of us are there?, "kto z vás vie otvárať zámky?" = Which of you can open locks?,
+       "jenom si dělám srandu" = I'm just kidding, "kedy ste naposledy raidovali?" = When did you last raid?
+       Order: "v meste je veľa hráčov" = There's a lot of players in town, "na aukcii je všetko drahé" = Everything is
+       expensive at the auction house, "nevíš kde je vchod?" = Do you know where the entrance is?
+       Commas: "I know that it's not easy" (was "I know, that that's not easy"), "Let me know when you are ready".
+       Czech "až" = when: "až to dokončím, ozvu se" = When I finish it, I'll get in touch (was "until").
+       Family: "mama ma volá" = My mom is calling me.
+       Still weak: long sentences and phrases the addon has never seen; those are often word by word as before.
+       Not changed: English -> Slovak / Czech.
 0.8.41 More common words, Slovak and Czech -> English only. NEW FILE Data_forms.lua: restart the game once (/reload is not enough).
        "He / she / it does" forms the addon could not find: "prichádza boss" = The boss comes, "tank zomiera" = The tank is
        dying, "zůstává tady" = He stays here, "môj pes šteká" = My dog barks (was "bark").
