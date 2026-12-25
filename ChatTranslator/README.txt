@@ -1,4 +1,4 @@
-ChatTranslator 0.8.42 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.43 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,19 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.43 Everyday lines and phrases, Slovak and Czech -> English only. NEW FILES Phrases.lua, Data_phrases.lua,
+       Data_lines.lua: restart the game once (/reload is not enough).
+       18,200 short everyday lines the rules got wrong now have their usual English: "na shledanou" = Goodbye, "je mŕtvy" =
+       He's dead (was "Is dead"), "o čom to hovoríte?" = What are you talking about? (was "What are you talking it about?"),
+       "kto to bol?" = Who was that? (was "Who that was?"), "vypadáš skvěle" = You look great. They also work as a part of
+       a longer line ("ahoj, ako to ide?").
+       5,500 phrases and words learnt from 89,000 real sentences with a human translation, each one kept only when it made
+       real sentences better: "hlavné mesto" = the capital, "zdvihni to" = Pick it up, "naučím ťa to" = I'll teach you.
+       Fixed: a line with "nech / ať" and an infinitive ("nech ho bejt") gave a Lua error (in older versions too).
+       Memory 29 -> 32 MB.
+       Sources: Tatoeba (tatoeba.org, CC BY 2.0 FR) and OpenSubtitles v2018 (http://www.opensubtitles.org/, via
+       opus.nlpl.eu).
+       Still weak: longer sentences. Not changed: English -> Slovak / Czech.
 0.8.42 More natural sentences, Slovak and Czech -> English only. NEW FILE Natural.lua: restart the game once (/reload is not
        enough).
        Whole sentence types are now rebuilt in English order instead of word by word:

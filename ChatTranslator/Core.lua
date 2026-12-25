@@ -7091,8 +7091,9 @@ local function markMore(pair, toks)
     end
     for i = 1, n - 1 do
         local t, nx = toks[i], toks[i + 1]
+        if not nx then break end   -- an earlier step joined two words
         local kind = VK(pair, nx)
-        if AT_W[t.key] and type(kind) == "number" then
+        if AT_W[t.key] and PRON[kind or 0] then
             local neg, base = presentBase(tokEnglish(pair, nx), kind)
             if base then
                 local sn, so = PRON[kind][1], PRON[kind][2]
@@ -7913,6 +7914,11 @@ function CT.Translate(pairId, msg, opts)
         pair.talk = nil
     end
     if not ok then error(r1, 0) end
+    -- 0.8.43: whole everyday lines (Phrases.lua)
+    if pair.englishGrammar and CT.wholeLines and not CT.plainRetry then
+        local ok2, w = pcall(CT.wholeLines, msg, r1, opts)
+        if ok2 then r1 = w else CT.wholeErrors = (CT.wholeErrors or 0) + 1 end
+    end
     return r1, r2, r3, r4
 end
 
@@ -7981,6 +7987,8 @@ translateImpl = function(pair, msg, opts)
         if pair.idioms then CT.matchIdioms(pair, toks) end
         -- 0.8.42: sentences English builds in another way (Natural.lua)
         if pair.englishGrammar and CT.natTokens and not CT.plainRetry and not pcall(CT.natTokens, pair, toks) then CT.natErrors = (CT.natErrors or 0) + 1 end
+        -- 0.8.43: phrases learnt from real sentences (Phrases.lua)
+        if CT.phraseList and pair.englishGrammar then CT.matchPhrases(pair, toks) end
         -- "otcov meč" = father's sword, but "bez otcov" = without fathers:
         -- a possessive spelled like a noun form is read as possessive only
         -- right before a noun, and not after a preposition or "veľa"
