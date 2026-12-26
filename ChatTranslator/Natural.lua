@@ -1080,6 +1080,7 @@ function CT.natEnglish(s, msg)
             return " " .. a .. " " .. n .. " " .. u
         end)
     end
+    if msg and CT.longEnglish then s = CT.longEnglish(s, msg) end
     return s
 end
 

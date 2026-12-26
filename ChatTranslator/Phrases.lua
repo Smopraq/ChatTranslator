@@ -186,7 +186,7 @@ function CT.matchPhrases(pair, toks)
             if e then
                 if CT.PHLOG then CT.PHLOG(key) end
                 pair.phrases["\2" .. key] = e
-                toks[i] = { key = "\2" .. key, phrase = true, idiom = true }
+                toks[i] = { key = "\2" .. key, phrase = true, idiom = true, src = m == 1 and key or nil }
                 for j = 1, m - 1 do tremove(toks, i + 1); table.remove(w, i + 1) end
                 break
             end
@@ -291,4 +291,117 @@ function CT.wholeLines(msg, out, opts)
     end
     if hit then return table.concat(b, "") end
     return out
+end
+
+-- After "of" these stand without "the": a glass of water, a lack of time
+-- (counted in the English side of OpenSubtitles). Read by CT.markOf.
+CT.noThe = " " .. table.concat({
+    "ability abraham absence abuse accomplishment achievement acid acquisition acting action activity adam adjustment admiration admission adrenaline adultery adventure adversity advertising advice affection afghanistan africa again age aggedor aggression agriculture air alaska alcatraz alchemy alcohol ale alignment allah allegiance amber ambition america ammo ammonia ammunition amnesia amusement anarchy ancef anger anguish animal anna another anxiety any anybody anyone anything apollo apologizing apology appeal applause appreciation approval april arabia aragon arc architecture argument argyll arizona armor armour arrangement arrest arrival art arthur ascension ash asia asking asphyxiation aspirin assault assistance atonement atropine attack attention attitude attorney attraction august australia austria authority autumn awesome awkward babel babylon bacon bacteria bad baggage ",
+    "bajor balance baltimore bankruptcy barley baseball basketball battle beautiful beauty bed beef beer before behavior behaviour being belief ben berlin betrayal big biology birth bitter black blackmail bleach blood bloodshed bob bobby boe bone booze bordeaux boredom boring boston bother bourbon boxing brandy bravery brazil bread breakdown breakfast breath bringing britain broadway brooklyn brown buckingham buddha buffalo bug bullshit burgundy busy butter cabbage caesar cain cairo cake calcutta california call calling calm camelot canada cancer candy canterbury capital capitalism capt cardassia cardboard care cargo caring cash cattle cause caution caviar cawdor celebration celibacy cement cereal champagne change chap charcoal charge charity charlie charm chastity cheating cheese chemo chicago chicken childhood children china chivalry chocolate choice cholera christ christendom ",
+    "christianity chudomo cider cinema cinnamon circulation circumstance civilisation civilization clarity clay cleaning cloth clothing coal cocaine cocoa code coffee cognac coke cold collapse college color colorado colour combat comedy comfort coming command commendation commerce commission commitment communicating communication communism compassion compensation competition complaining complicated compromise concentration concern concrete condition conduct confidence confidentiality conflict confusion connection conquest conscience consent consequence consideration conspiracy contact contamination context contract control convenience conversation cooking cool cooperation corn corruption cotton counsel courage courtesy cover cowardice crack crap crazy cream creation credit creepy crete cruelty crying cuba culture curiosity cute cyanide dad daddy damage dancing danger data date ",
+    "david dawn daylight dealing death debt decay decency deception decision decomposition deduction defeat defence defense degree democracy denial denmark departure depression descent design desire despair desperation destiny destruction detail detention detroit devotion dialogue did difference different difficulty dignity dinner diplomacy direction dirt disaster disbelief discipline discovery discretion discussion disguise disgust disrespect distance divorce dna do dodge doing dom doncaster doom dope dough down dr drama drink drinking driving drowning dust duty dying dynamite early ecstasy eden edinburgh education efficiency effort egypt eight either electricity elegance elimination elizabeth embarrassing embarrassment emergency emotion employment encouragement energy engagement engineering england english enlightenment entertainment enthusiasm entry envy epi equipment error ",
+    "escape escaping espionage eternity etiquette europe everybody everyone everything evidence evil evolution exchange excitement exciting excrement execution exercise exhaustion exile existence experience expertise explaining explanation exploration exposure expression extinction fabric fact failure faith falling fame familiar fancy fantasy fashion fast fat fate fatigue favor fear february feeling feet fella fellow fever fiction fighting figured filth finance finding finland fire firepower fish fishing five flame flattery flesh flight florence florida flour fluid flying fog food footage football force forgetting form formaldehyde fortune four france frank frankenstein fraud freedom friendship fright fruit frustration ftl fucking fuel fun funny fur furniture gal galilee gallifrey gambling garbage garlic gasoline gaul gay gear generosity gentlemen geography george georgia german ",
+    "germany getting gibraltar gin giving glad glory glue go god going gold golf gondor good goodwill gossip got grace graffiti grain grandeur grandpa gratitude gravity gray grease great greece greed green greeting grief grit growth guilt guilty gum gunfire gunpowder habit had hair ham hamlet happened happy hard hardware harlem harm harmony harry harvard hate hatred have having hawaii hay healing health hearing heart heat heaven heavy hell help helping henry heresy herne heroin heroism herself hiding himself history hitler hollywood home homework homicide honesty honey honor honour hooey hope hoping horror hospitality hostility hot humanity humankind humiliation humility humor humour hundred hunger hungry hunting hurt hyperspace hysteria ice iceland identification identity ignorance illusion imagination immortality impact importance important imprisonment income independence ",
+    "india industry infection influence information iniquity injury injustice ink innocence inquiry insanity inspiration instinct insurance integrity intellect intelligence intent interest interesting interference interfering interpretation intimacy intrigue introduction invention invisibility iowa iran iraq ireland iron ironic irony isaac islam isolation israel italy ithaca itself ivanhoe jack jail jamaica jane japan java jealousy jelly jericho jerusalem jessie jewellery jewelry joe john joint journalism joy judea judgement judgment juice julia july june junk jupiter justice keeping kent ketchup kidnapping killing kin kingsbridge knocking knowing knowledge kobol korea labor labour lading lager lamb lancre land language laputa lard late latinum laughter laundry laura lavender lead leadership learning leather leaving leisure lemon lemonade lenin letting lettuce leukemia liberation ",
+    "liberty lice life light lightning like liquor listening literature living locksley logic london lonely look looking loot losing lost louisiana love loving loxley loyalty lt luck luggage lunch lust luxury lying machinery mad madrid magic mail makeup making malaria malfunction mama manhattan manhood mankind manpower manslaughter manure many marble march marijuana marketing marriage marrying mary maryland material matrimony maturity max may meaning meat medication medicine memory men merchandise mercury mercy merit metal mexico miami mice michael midnight mike milan milk minbari mind mischief misery missouri mistake modesty mogh mom money montferrat mood morality mordor moria mormon morphine mortality moscow mossad motion motive mourning mouth movement moving mr mt muck mud murder muscle music mustard mutiny myself mystery nature navarre nazareth necessity need neglect negligence ",
+    "negotiation nerve new newt next nice nick nine nobility nobody noise nonsense normal norway note nothing notice nourishment november novgorod now nowhere nut obedience obligation oblivion observation october odd ohio oil oklahoma old omega omission opinion opium opportunity oppression orbit orden order oregon origin orion ownership oxygen oz pace pain paint panic paper paperwork paradise paranoia parliament parole passage passion patience patriotism paul paying payment peace pearl peladon penicillin pennsylvania perception perfection perfume perjury persecution persia personal personality personnel perspective persuasion pete peter petrol peyrac pharaoh phase philadelphia philosophy phrase pie pity pizza planning plasma plastic playing pleasure plenty pneumonia pocket poetry poison poisoning poker poland police policy polish poo popcorn pork porn port portugal ",
+    "poseidon position possession possibility pot potential poverty powder power practice prague praise prayer pregnancy preparation pressure prestige pretending pretty prey pride principle print prison privacy private privilege probability production profit promise promotion proof propaganda property prophecy proportion prosperity protection protein protest protocol prussia psychiatry psychology publicity pull punishment punk purgatory purity purpose pussy putting quality questioning quiet ra racing radiation radio radioactivity rage ragnarok rambo range rank rape rau reach reading reality reasoning rebellion rebirth reckoning recognition recommendation record recording recovery red redemption reference regret rehab rejection relativity relaxation release relief religion remorse repair rescue research residence resignation respect responsibility retirement retribution returning ",
+    "revelation revenge revenue rhythm rice richmond right rock rohan romance romania romantic rome rough routine royalty rubber rubbish rubble rum running russia ruth rye sabotage sacrifice sad safety saigon sake sale saline salmon salt salvation sam sand sanitation sanity sarah satan satisfaction sausage saying scared scary scenery schedule school science scotch scotland scrabble screaming scrimmage scum searching seattle secrecy security seduction seeing seizure semen sense separation service seven sex sexy shakespeare shame shanghai shaolin shape sharing sheba sheep sherry sherwood shit shopping short shrapnel sicily sick sight sign silence silk silly silver sin singing sitting six skill skin slavery sleep sleeping slime slow small smell smoke snow soap soccer socialism society soda solidarity solitude solomon some somebody someone something sorrow sound soup space spaghetti ",
+    "spain sparta speaking special speculation speech speed spell sperm spirit spit spite spooky sport spring springfield st staff starfleet starvation state static staying steak stealing steam steel step stock storage stormhold strain strange strategy straw strength string stuck study studying stuff stupid stupidity style substance succession suffering suffolk sugar suicide sunlight sunshine superstition supply support surgery surprise surprised surrender surveillance survival surviving suspicion sweat sweden sweet sympathy sync syria tail taking talent talk talking tango tape taste tb tea technique technology teeth television telling temper temptation ten tension tequila territory terror terrorism testing testosterone thee theft therapy think thinking thirst thought thunder tibet time timing tin tired toast tobacco today tokyo tolerance tom tomorrow tonight toothpaste torture ",
+    "touch tough town track tradition traffic tragedy training transformation transport transportation trap trash trauma travel traveling treachery treason treatment trick triumph trouble troy truce trust truth trying tuna tune turkey turn twelve tyranny uncertainty understanding underwear uniform unity up urgency urine use using valium valor valour value vampirism vandalism vanity vengeance venice venue vice victory vienna vietnam view violence virginia virtue vision vodka voice vomit voodoo voyager vulcan waiting walking wandering want wanted wanting war warfare warning warp washington waste watching water wax wealth weather wedlock weed weight weird welcome wellington went whack whatever wheat whether whiskey whisky white why wight wind wine winning winter wire wisdom wish wit witchcraft woe women wonder wool work working worry worship wrath wrestling writing wrong xena ",
+    "ya yesterday yet yetaxa york yourself youse youth yugoslavia zion ",
+})
+
+-- English word order in longer lines, after everything else (0.8.47).
+local MODAL = wset("can could should must will may might can't couldn't shouldn't mustn't won't would wouldn't")
+local PRON = wset("i you he she it we they who what which that there to not have be cannot time chance way right reason")
+local SLOW = wset("so now also always never only just not still really too then maybe probably finally again even already either soon often")
+local PREPS = wset("in on at from to with of for by about under over after before into near through without")
+local LEAD = wset("everything anything nothing something all things thing it is was that know tell told me us him them show see understand about on for of place spot spots places exactly")
+local function pastOfBase(v) return v == "be" and "was" or CT._enPast and CT._enPast(v) end
+-- "would" + base form from a past form: "united" -> "would unite"
+local function wouldOf(v)
+    if v == "was" or v == "were" then return "would be" elseif v == "wasn't" or v == "weren't" then return "wouldn't be" end
+    if v == "could" or v == "would" then return v end
+    local b = CT.englishBase and CT.englishBase[v]
+    return b and "would " .. b
+end
+function CT.longEnglish(s, msg)
+    local ask = string.find(s, "?", 1, true) or string.find(msg, "?", 1, true)
+    local E = CT.englishSets(CT.pairs["sk-en"])
+    -- "the preschool ones children" = the preschool children
+    if strfind(s, " ones? ") then
+        s = strgsub(s, "([Tt]he %a+)( ones?) ([\1%a]%a*)", function(a, o, n)
+            if strsub(n, 1, 1) == "\1" or E.noun[n] or E.plural[n] then return a .. " " .. n end
+            return a .. o .. " " .. n
+        end)
+    end
+    -- "carbs can person to kill" = can kill a person
+    if strfind(s, " to ", 1, true) then
+        for w in CT.gfind(s, "%S+") do
+            if MODAL[w] or strfind(w, "'ll$") then
+                local a, b, x, v = strfind(s, " " .. w .. " (%l[%l' ]-) to (%l+)", 1)
+                if a and E.verb[v] and not (CT.englishBase[v] and CT.englishBase[v] ~= v) then
+                    local _, sp = strgsub(x, " ", " ")
+                    local _, _, first = strfind(x, "^(%S+)")
+                    local ok, slow = sp <= 2 and (SLOW[first] or not E.verb[first]), true
+                    for y in CT.gfind(x, "%S+") do
+                        if PRON[y] or MODAL[y] then ok = false end
+                        if not (SLOW[y] or strfind(y, "ly$")) then slow = false end
+                        if E.verb[y] and not E.noun[y] and not SLOW[y] then ok = false end
+                    end
+                    if ok then
+                        s = strsub(s, 1, a) .. w .. " " .. (slow and x .. " " .. v or v .. " " .. x) .. strsub(s, b + 1)
+                    end
+                end
+            end
+        end
+    end
+    -- "thoughts, which they shape our look" = which shape our look
+    if strfind(s, " they ", 1, true) then
+        s = strgsub(s, "(%a*)(,? )who they (%a+)", "%1%2who %3")
+        s = strgsub(s, "(%a*)(,? )which they (%a+ %S+ %S+)", function(p, c, r)
+            if PREPS[p] or strfind(r, "^%a+ to ") then return p .. c .. "which they " .. r end
+            return p .. c .. "which " .. r
+        end)
+    end
+    -- "two lines <by> united" = would unite: the "by" of "would" was left over
+    if strfind(s, "\1by\2", 1, true) then
+        local a, b = strfind(s, " ?\1by\2")
+        local rest = strsub(s, b + 1)
+        local pre, v, tail
+        for n = 0, 2 do
+            local _, _, x, y, z = strfind(rest, "^" .. (n == 0 and "( ?)" or n == 1 and "( [%a']+) " or "( [%a']+ [%a']+) ") .. "([%a']+)(.*)$")
+            if y then
+                x = n == 0 and "" or x
+                if y == "didn't" then
+                    pre, v, tail = x, "wouldn't", z
+                elseif wouldOf(y) then pre, v, tail = x, wouldOf(y), z end
+                if v then break end
+            end
+        end
+        if v then s = strsub(s, 1, a - 1) .. pre .. " " .. v .. tail end
+    end
+    if not ask then
+        s = strgsub(s, "^Are it ", "They are "); s = strgsub(s, "^Were it ", "They were ")
+        s = strgsub(s, " and are it ", " and they are ")
+        -- "forget everything, what did I tell you" = everything I told you
+        if strfind(s, " wh%a+ %a+ %a+ ") then
+            s = strgsub(s, "(%a+)(,?) (wh%a+) (%a+) (%a+) (%a+)", function(p, c, w, x, who, v)
+                local q = strlower(who)
+                if (w == "what" or w == "where") and LEAD[strlower(p)] and (q == "i" or q == "you" or q == "he" or q == "she" or q == "we" or q == "they") then
+                    if x == "did" then
+                        local d = pastOfBase(v)
+                        if d then return p .. " " .. w .. " " .. who .. " " .. d end
+                    elseif x == "do" or x == "can" or x == "could" or x == "will" or x == "should" or x == "am" or x == "are" then
+                        if x == "do" then x = "" else x = x .. " " end
+                        return p .. " " .. w .. " " .. who .. " " .. x .. v
+                    end
+                end
+                return p .. (c or "") .. " " .. w .. " " .. x .. " " .. who .. " " .. v
+            end)
+        end
+        for w in CT.gfind("verything nything othing omething", "%S+") do s = strgsub(s, "(" .. w .. ") what ([IYyhstw][ouehy]*[yu]?) ", "%1 %2 ") end
+    end
+    return s
 end

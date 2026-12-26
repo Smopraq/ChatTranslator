@@ -3902,8 +3902,76 @@ function CT.markOf(pair, toks)
                 -- "na konci" = at the end
                 if p0 and p0.key == "na" and (base == "the end of" or base == "the beginning of") then setKey(pair, p0, "at") end
             end
+        elseif not h and CT.noThe then CT.genOf(pair, toks, i, A, B)
         end
     end
+end
+
+-- 0.8.47: "farba noveho mecha" = color of the new sword, "teoria evolucie" =
+-- theory of evolution: a noun right after a noun, in a form that says "of".
+function CT.genOf(pair, toks, i, A, B)
+    local t = toks[i]
+    local function key(u) return u and (u.src or u.key) end
+    -- a dictionary form: from the noun lists, or a word whose English is a noun
+    local function noun(k)
+        if A.n[k] or B.n[k] then return true end
+        if pair.verbKind[k] or strlen(k) < 3 then return false end
+        local w = anyEnglish(pair, { key = k }) or CT.phraseList and CT.phraseList[k] or CT.wordOf and CT.wordOf(k)
+        return type(w) == "string" and CT.englishSets(pair).noun[w]
+    end
+    local function plain(u)
+        local k = u and u.key
+        return k and not VK(pair, u) and not INF(pair, u) and not isPlaceholder(k) and not isNumber(k) and not NOUN_CTX[k]
+            and not pair.clitics[k] and not (pair.pastAux and pair.pastAux[k]) and (not u.idiom or u.src)
+    end
+    local function word(u)
+        local e = anyEnglish(pair, u)
+        if type(e) == "string" and strfind(e, "^%a+$") then return e end
+    end
+    local function adj(k) return adjOnly(A, k) or adjOnly(B, k) end
+    local hk = key(t)
+    if not plain(t) or strlen(hk) < 3 or strfind(hk, "ovi$") or strfind(hk, "om$") or strfind(hk, "mi$") or strfind(hk, "ej$") or strfind(hk, "[ey]ho$") or strfind(hk, "[ei]mu$")
+        or strfind(hk, "[yi]ch$") or strfind(hk, "ckem$") or strfind(hk, "nem$") or adj(hk) then return end
+    if hk == "rada" or pair.verbKind[hk] or not (A.n[hk] or B.n[hk] or nounOf(A, hk) or nounOf(B, hk)) then return end
+    local he = word(t)
+    if not he and t.src then he = anyEnglish(pair, t); if type(he) ~= "string" or not strfind(he, "^the %a+$") then he = nil end end
+    if not he or strfind(" all every each both some any enough much many more most several same such other next last this that these those one what who which everything nothing something anything someone nobody hundred thousand first second time times today tomorrow yesterday two three four five six seven eight nine ten once twice up down over here there where how then now also only just people thanks thank player million millions thousands hundreds billion billions ", " " .. strlower(he) .. " ", 1, true) then return end
+    local j, nx = i + 1, toks[i + 1]
+    if plain(nx) and word(nx) and (strfind(key(nx), "[ey]ho$") or strfind(key(nx), "ej$") or strfind(key(nx), "[yi]ch$")) and adj(key(nx)) then j = i + 2; nx = toks[j] end
+    if not plain(nx) or (nx.cl ~= t.cl) then return end
+    local k = key(nx)
+    local pk = toks[i - 1] and key(toks[i - 1])
+    if pair.phrases[hk .. " " .. k] or pk and pair.phrases[pk .. " " .. hk .. " " .. k] or pair.verbKind[k] or he == "lag" or hk == "pol" or k == "lide" or k == "ludia" then return end
+    if A.n[k] or adj(k) then return end
+    local e = word(nx)
+    if not e then return end
+    local E, b = CT.englishSets(pair), CT.englishBase
+    if b and b[strlower(he)] or not (E.noun[strlower(he)] or E.plural[strlower(he)] or he == "half" or strfind(he, "^the ")) then return end
+    -- the ending: one thing or many
+    local many
+    local _, _, st, x = strfind(k, "^(..+)(ov)$")
+    if st and (noun(st) or noun(st .. "a") or nounOf(A, k) or nounOf(B, k)) then many = true
+    else
+        _, _, st, x = strfind(k, "^(..+)([aeiyu])$")
+        if not st then return end
+        if (x == "y" or x == "e") and noun(st .. "a") then many = false
+        elseif x == "a" and (noun(st) or noun(st .. "o")) then many = false
+        elseif x == "u" and noun(st) and not (A.n[st .. "a"] or B.n[st .. "a"]) then many = strfind(nx.orig or "", "\197\175$") and true or false
+        elseif x == "i" and strfind(st, "ost$") and noun(st) then many = false end
+        if many == nil then return end
+    end
+    if not many then
+        local one = strfind(e, "[^s]s$") and not strfind(e, "ics$") and strsub(e, 1, -2)
+        if strfind(e, "[^aeiou]ies$") then one = strsub(e, 1, -4) .. "y" elseif strfind(e, "[sxc]h?es$") and not strfind(e, "[aeiou]ses$") then one = strsub(e, 1, -3) end
+        local w = CT.englishSets(pair).plural[e]
+        if e == "people" then many = true elseif type(w) == "string" then e = w elseif one and CT.enPlural(one) == e then e = one end
+        if j == i + 1 and not strfind(CT.noThe, " " .. strlower(e) .. " ", 1, true) and strfind(e, "^%l") then e = "the " .. e
+        elseif j == i + 2 and not strfind(CT.noThe, " " .. strlower(e) .. " ", 1, true) and not strfind(word(toks[i + 1]), "^the ") then
+            local ae = word(toks[i + 1]); toks[i + 1].src = key(toks[i + 1]); setKey(pair, toks[i + 1], "the " .. ae)
+        end
+    end
+    nx.src = k; setKey(pair, nx, e)
+    t.src = hk; setKey(pair, t, he .. " of")
 end
 
 -- 0.8.29: "bude se muset psát" = it will have to be written: nobody is
