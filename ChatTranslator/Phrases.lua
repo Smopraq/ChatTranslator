@@ -10,6 +10,93 @@ CT.phraseList = {}
 function CT.addPhrases(blob)
     for k, v in CT.gfind(blob, "([^=;]+)=([^;]+)") do CT.phraseList[k] = v end
 end
+-- 0.8.48: names (list in Data_senses.lua) stay as typed when they start with
+-- a capital letter: "Jake je tu" = "Jake is here", not "what is here". Slovak
+-- and Czech endings are taken off: "Jakeovi", "Jakea" = Jake.
+local NAMES, NOTNAME = {}, {}
+function CT.addNames(list)
+    for star, w, ask in CT.gfind(list, "(%*?)(%l+)(%??)") do NAMES[w] = star == "*" and 2 or ask == "?" and 3 or 1 end
+end
+function CT.addNotNames(list)
+    for w in CT.gfind(list, "%l+") do NOTNAME[w] = true end
+end
+local ENDS = { "ovym", "ovom", "ovho", "ovej", "ovi", "ove", "ova", "ovo", "ovu", "ov", "uv", "em", "om", "ho", "mu", "a", "e", "u", "i" }
+local ENDS_A = { "inom", "inym", "inej", "ovi", "ina", "ino", "inu", "iny", "in", "ej", "ou", "o", "u", "y", "e", "i" }
+local POSS = { ovym = 1, ovom = 1, ovho = 1, ovej = 1, ove = 1, ova = 1, ovo = 1, ovu = 1, ov = 1, uv = 1,
+    inom = 1, inym = 1, inej = 1, ina = 1, ino = 1, inu = 1, iny = 1 }
+CT.POSS_END = POSS   -- "in" is left out: too many names end in it
+local function nameBase(k)
+    if NOTNAME[k] then return nil end
+    -- "poznas Mirku" = Mirka, not Mirek
+    if string.find(k, "u$") and NAMES[string.sub(k, 1, -2) .. "a"] then return string.sub(k, 1, -2) .. "a", "u" end
+    for i = 1, tgetn(ENDS) do
+        local n = string.len(k) - string.len(ENDS[i])
+        if n >= 3 and string.sub(k, n + 1) == ENDS[i] then
+            local b = string.sub(k, 1, n)
+            if NAMES[b] and not string.find(b, "a$") then return b, ENDS[i] end
+            -- Peter -> Petra, Marek -> Marka
+            local c = string.sub(b, 1, -2) .. "e" .. string.sub(b, -1)
+            if string.find(b, "[^aeiouy][rlkc]$") and NAMES[c] then return c, ENDS[i] end
+        end
+    end
+    for i = 1, tgetn(ENDS_A) do
+        local n = string.len(k) - string.len(ENDS_A[i])
+        if n >= 2 and string.sub(k, n + 1) == ENDS_A[i] then
+            local b = string.sub(k, 1, n) .. "a"
+            if NAMES[b] then return b, ENDS_A[i] end
+        end
+    end
+end
+function CT.keepNames(pair, msg, ph)
+    CT.objName, CT.datNames, CT.keptName = {}, nil, false
+    if not string.find(msg, "%l") then return msg end   -- ALL CAPITALS
+    local pos, out = 1, ""
+    while true do
+        local s, e = string.find(msg, "[%w'\128-\255]+", pos)
+        if not s then break end
+        local w = string.sub(msg, s, e)
+        local r = w
+        if string.find(w, "^[%u\195\196\197]") and string.find(w, "%l") and string.len(w) >= 3
+           and string.sub(msg, s - 1, s - 1) ~= "|" then
+            local k = CT.stripAccents(CT.lower(w))
+            -- an accented small letter first is no capital
+            local cap = CT.lower(w) ~= w and string.sub(CT.lower(w), 1, 2) ~= string.sub(w, 1, 2)
+            local first = not string.find(string.sub(msg, 1, s - 1), "[%w,\128-\255][^%w%.!%?:]*$")
+            if cap and not string.find(k, "[^%l]") then
+                -- Teď, Měl, Jaké: typed with its accent it is the Czech word
+                local isWord = pair.phrases[k] or pair.expand[k] or pair.fallback and pair.fallback[k]
+                    or pair.fallbackCz and pair.fallbackCz[k]
+                if NAMES[k] and not (first and (NAMES[k] == 2 or NAMES[k] == 3 and string.find(msg, "?", 1, true) and string.sub(msg, e + 1, e + 1) ~= ","))
+                   and not (isWord and string.find(w, "[\128-\255]")) then
+                    r = ph(w); CT.keptName = true
+                elseif not NAMES[k] and string.len(k) >= 4 and not (pair.phrases[k] or pair.expand[k] or first and isWord) then
+                    local b, en = nameBase(k)
+                    if b then
+                        -- the typed letters where they are the name's own
+                        local shown = string.upper(string.sub(b, 1, 1)) .. string.sub(b, 2)
+                        if string.sub(k, 1, string.len(b)) == b and not string.find(w, "[\128-\255]") then shown = string.sub(w, 1, string.len(b)) end
+                        -- "Jakeova sestra" = Jake's sister; "pani Gilbertova", "Monica
+                        -- Gilbertova", "Gilbertová" = a family name
+                        local own = POSS[en] and string.find(msg, "^ +[%l\128-\255]", e + 1) and not string.find(w, "\195[\161\169\186\189][^\128-\255]*$")
+                            and not string.find(string.sub(msg, 1, s - 1), "%u[%l\128-\255]+ $")
+                            and not string.find(CT.stripAccents(CT.lower(string.sub(msg, 1, s - 1))), "pani $")
+                        r = ph(own and shown .. "'s" or shown); CT.keptName = true
+                        -- not the form of a subject: "zabil Jakea" = he killed Jake
+                        if not POSS[en] then
+                            local _, _, key = string.find(r, "(ctph%d+)")
+                            if key then CT.objName[key] = true end
+                            if en == "ovi" or en == "om" or en == "em" then CT.keptName = 2 end
+                            if en == "ovi" then CT.datNames = CT.datNames or {}; CT.datNames[shown] = true end
+                        end
+                    end
+                end
+            end
+        end
+        out = out .. string.sub(msg, pos, s - 1) .. r
+        pos = e + 1
+    end
+    return out .. string.sub(msg, pos)
+end
 -- Better meanings of single words (Data_senses.lua), "word=i love|1": kind is
 -- 1-6 for the person, past, inf or imp. They go into the dictionary itself, so
 -- the grammar steps see them. A past form also gets its helper words ("vloupal
@@ -183,6 +270,8 @@ function CT.matchPhrases(pair, toks)
             local key = w[i]
             for j = i + 1, i + m - 1 do key = key .. " " .. w[j] end
             local e = L[key] or m == 1 and CT.wordOf(key)
+            -- "Petra je chora" = Petra is sick, not "Petra she's sick"
+            if e and i > 1 and string.find(w[i - 1], "^ctph%d") and (string.find(e, "^s?he['% ]") or string.find(e, "^it['% ]") or string.find(e, "^they['% ]")) then e = nil end
             if e then
                 if CT.PHLOG then CT.PHLOG(key) end
                 pair.phrases["\2" .. key] = e
@@ -327,6 +416,10 @@ local function wouldOf(v)
     return b and "would " .. b
 end
 function CT.longEnglish(s, msg)
+    -- "daj to Jakeovi" = give it to Jake
+    if CT.datNames and string.find(s, " it ", 1, true) then
+        for w in pairs(CT.datNames) do s = string.gsub(s, " it " .. w .. "", " it to " .. w) end
+    end
     local ask = string.find(s, "?", 1, true) or string.find(msg, "?", 1, true)
     local E = CT.englishSets(CT.pairs["sk-en"])
     -- "the preschool ones children" = the preschool children

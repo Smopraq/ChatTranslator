@@ -52,7 +52,9 @@ local function isNumber(k)
     return strfind(k, "^%d+$") ~= nil
 end
 
-local function isPlaceholder(k)
+local function isPlaceholder(k, subject)
+    -- 0.8.48: "Jakea" is Jake, but never the one who does it
+    if subject and CT.objName and CT.objName[k] then return false end
     return strfind(k, "^ctph%d+$") ~= nil
 end
 
@@ -2104,6 +2106,7 @@ local function protect(msg, store, pair, names)
         msg = strgsub(msg, SMILEYS[i], ph)
     end
     if pair and pair.englishGrammar then msg = CT.soundRuns(pair, msg, ph) end
+    if pair and pair.englishGrammar and CT.keepNames and not CT.noNames then msg = CT.keepNames(pair, msg, ph) end
     if pair and CT.keepSlang then msg = CT.keepSlang(pair, msg, ph) end
     -- 0.8.15: words in quotes keep their quotes ("pažravosť" -> "gluttony")
     if pair and pair.englishGrammar then
@@ -5474,7 +5477,7 @@ function Q.subjScore(pair, g, toks, v, question)
     local e = Q.headEnglish(pair, t)
     local lemma = L.sk.n[k] or L.cs.n[k] or L.sk.anim[k] or L.cs.anim[k]
     if g.det and Q.ACCDET[g.det] then s = s - 5 end
-    if name then s = s + 1.5 elseif lemma then s = s + 1 end
+    if name then s = s + (CT.objName and CT.objName[k] and -4 or 1.5) elseif lemma then s = s + 1 end
     if not name and not lemma and type(e) == "string" and not pl then
         if strfind(k, "u$") or strfind(k, "[ou]u$") then s = s - 4
         elseif strfind(k, "a$") and (L.sk.n[strsub(k, 1, -2)] or L.cs.n[strsub(k, 1, -2)] or L.sk.n[strsub(k, 1, -3) .. "e" .. strsub(k, -2, -2)] or Q.ROLE[e]) then s = s - 4 end
@@ -6381,12 +6384,17 @@ local function put(pair, t, v)
 end
 local function number(pair, k) return isNumber(k) or (pair.numberWords and pair.numberWords[k]) end
 
+-- a name kept as typed (0.8.48) or the word itself
+function CT.nameOf(pair, t)
+    local _, _, d = strfind(t.key or "", "^ctph(%d+)$")
+    return d and pair.store and pair.store[tonumber(d)] or t.orig or ""
+end
 -- what a noun can be in the sentence, and its English: "nom" (subject
 -- form), "obl" (another case), "pl" (plural subject form), "name" (a word
 -- not known); nil for other words
 local function role(pair, t)
     local k = t.key
-    if isPlaceholder(k) then return "name" end
+    if isPlaceholder(k) then return CT.objName and CT.objName[k] and "obl" or "name" end
     if isNumber(k) or W.ADV[k] or W.PREP[k] or W.BREAK[k] or W.MID[k] or OBJ_PRON[k] then return nil end
     local e = anyEnglish(pair, t)
     if strsub(k, 1, 3) == "\3w:" then
@@ -6900,7 +6908,7 @@ function CT.markSubject(pair, toks)
                 for j = b, v do
                     local r, x = role(pair, toks[j])
                     if r and not governed(pair, toks, j, b) then
-                        pair.subjG = (W.SHE[x or ""] or r == "name" and strfind(toks[j].orig or "", "^%u.*a$")) and "she" or nil
+                        pair.subjG = (W.SHE[x or ""] or r == "name" and strfind(CT.nameOf(pair, toks[j]), "^%u.*a$")) and "she" or nil
                     end
                 end
             else
@@ -7449,7 +7457,7 @@ local function markMore(pair, toks)
                 if CLAUSE_W[k2] then break end
                 -- object clitics (ma, mi, ťa ...) are never the subject
                 if OBJ_PRON[k2] or k2 == "ma" or k2 == "mi" or k2 == "me" or k2 == "mne" then k2 = "\3clitic" end
-                if SUBJ_W[k2] or isPlaceholder(k2) or (THERE_W[k2] and (t.key == "je" or t.key == "bude")) then subj = true; break end
+                if SUBJ_W[k2] or isPlaceholder(k2, true) or (THERE_W[k2] and (t.key == "je" or t.key == "bude")) then subj = true; break end
                 if pair.enWords and pair.enWords[k2] == 1 and not pair.phrases[k2] and not (L.sk.n[k2] or L.cs.n[k2])
                    and not OBJ_PRON[k2] and k2 ~= "ma" and k2 ~= "mi" and k2 ~= "me" then subj = true; break end
                 if L.sk.n[k2] or L.cs.n[k2] or nounOf(L.sk, k2) or nounOf(L.cs, k2) or (GAME_NOUNS[k2] or GAME_NOUNS[tostring(tokEnglish(pair, toks[j]))]) then subj = true; break end
@@ -8137,6 +8145,8 @@ translateImpl = function(pair, msg, opts)
     end
 
     if short.sure or (short.clear and (short.n >= 2 or (pair.talk and pair.talk.slavic))) then evidence = true end
+    -- 0.8.48: "To je Jake" = That's Jake
+    if CT.keptName and not evidence and (CT.keptName == 2 and weakSeen > 0 or short.je and strfind(" " .. strgsub(strlower(CT.stripAccents(msg)), "[%p]", " ") .. " ", " to ", 1, true)) then evidence = true end
     -- a line of weak words only: they are what was understood
     if known == 0 and evidence and weakSeen > 0 and (short.n > 0) then known = weakSeen end
     if known == 0 or not evidence then return nil end

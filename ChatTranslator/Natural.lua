@@ -1015,12 +1015,15 @@ local PLAIN = {
 }
 local ASKV = set("know knows knew remember forgot forget understand tell told ask asked wonder see find idea sure explain show say check guess")
 local function indirect(a, w, x, rest, e)
+    -- "Jake, what are you doing?" keeps its comma; "I don't know, where" does not
+    local typed = a
+    a = strgsub(a, ",$", "")
     local lx = strlower(x)
     local whole = a .. " " .. w .. " " .. x .. " " .. rest .. e
     local _, _, v = strfind(a, "(%a+)$")
     local _, _, v2 = strfind(a, "(%a+) %a+$")
     if not (ASKV[v or ""] or ASKV[v2 or ""]) then
-        return a .. " " .. w .. " " .. x .. " " .. rest .. e
+        return typed .. " " .. w .. " " .. x .. " " .. rest .. e
     end
     if lx == "is" or lx == "are" or lx == "was" or lx == "were" then
         if strfind(rest, "ing$") or strfind(rest, "^going ") then return whole end
@@ -1041,8 +1044,8 @@ function CT.natEnglish(s, msg)
     if strfind(s, ", ", 1, true) then s = commas(s, msg) end
     -- "I don't know, where is the entrance" = where the entrance is
     if strfind(s, "[ ,]wh%a+ ") or strfind(s, " how ", 1, true) then
-        s = strgsub(s, "^([^,%.!%?]*%a+),? (wh%a+) (%a+) ([^,%.!%?]+)([%.!%?]*)$", indirect)
-        s = strgsub(s, "^([^,%.!%?]*%a+),? (how) (%a+) ([^,%.!%?]+)([%.!%?]*)$", indirect)
+        s = strgsub(s, "^([^,%.!%?]*%a+,?) (wh%a+) (%a+) ([^,%.!%?]+)([%.!%?]*)$", indirect)
+        s = strgsub(s, "^([^,%.!%?]*%a+,?) (how) (%a+) ([^,%.!%?]+)([%.!%?]*)$", indirect)
     end
     -- the question mark was a guess when the player typed none
     if msg and strfind(s, "%?$") and not strfind(msg, "?", 1, true) and strfind(s, "^I ") then s = strsub(s, 1, -2) end
