@@ -1,4 +1,4 @@
-ChatTranslator 0.8.48 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.49 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,8 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.49 About 5,000 more fixed phrases learnt from real sentences ("ve skutecnosti", "moja zena", "v poslednej dobe"), each
+       tried in real sentences first. "How many things", not "how much things".
 0.8.48 Names stay as typed: about 7,700 first names, family names and places ("Jake je tu" = Jake is here), also with
        Slovak and Czech endings ("zabil Jakea" = He killed Jake). "Hi, how are you?" keeps its comma.
 0.8.47 Longer Slovak and Czech sentences -> English: "of" where one noun belongs to another (commander of the

@@ -909,6 +909,8 @@ local function commas(s, msg)
         local cnt = 0
         for _ in gfind(a, "%S+") do cnt = cnt + 1 end
         local _, _, f = strfind(strlower(a), "^%s*(%S+)")
+        -- "remember, that money ..." = remember that money
+        if c == "that" and cnt == 1 and msg and strfind(" remember notice imagine know think look pretend hope believe suppose means said says ", " " .. (f or "") .. " ", 1, true) then return a .. " " .. c .. " " .. nx end
         if cnt < 2 or HELLO[f or ""] or AUXV[strlower(nx)] and c ~= "that" and c ~= "which" then return a .. ", " .. c .. " " .. nx end
         return a .. " " .. c .. " " .. nx
     end))

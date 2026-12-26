@@ -275,7 +275,7 @@ function CT.matchPhrases(pair, toks)
             if e then
                 if CT.PHLOG then CT.PHLOG(key) end
                 pair.phrases["\2" .. key] = e
-                toks[i] = { key = "\2" .. key, phrase = true, idiom = true, src = m == 1 and key or nil }
+                toks[i] = { key = "\2" .. key, phrase = true, idiom = true, src = m == 1 and key or nil, pnoun = m > 1 and CT.phraseNoun("\2" .. key, e) or nil }
                 for j = 1, m - 1 do tremove(toks, i + 1); table.remove(w, i + 1) end
                 break
             end
@@ -422,6 +422,20 @@ function CT.longEnglish(s, msg)
     end
     local ask = string.find(s, "?", 1, true) or string.find(msg, "?", 1, true)
     local E = CT.englishSets(CT.pairs["sk-en"])
+    -- "moj brat spi" typed without accents = my brother is sleeping
+    s = strgsub(s, "^([MYHOT][yohu][%a]* %l+) sleep([%.!]*)$", function(a, e)
+        local _, _, d, w = strfind(a, "^(%a+) (%l+)$")
+        if (d == "My" or d == "Your" or d == "Our" or d == "His") and not E.plural[w] then return a .. " is sleeping" .. e end
+        return a .. " sleep" .. e
+    end)
+    -- "how much things" = how many things
+    if strfind(s, "ow much ", 1, true) then
+        s = strgsub(s, "(ow) much (%l+)", function(h, w)
+            if w == "people" or not string.find(" costs takes gives helps hurts means weighs needs wants does goes lasts sells loves likes works plays ", " " .. w .. " ", 1, true) and E.plural[w] and not E.noun[w] and w ~= "news" then return h .. " many " .. w end
+            return h .. " much " .. w
+        end)
+    end
+    s = strgsub(s, "ow many (%l+) there is%?", "ow many %1 are there?")
     -- "the preschool ones children" = the preschool children
     if strfind(s, " ones? ") then
         s = strgsub(s, "([Tt]he %a+)( ones?) ([\1%a]%a*)", function(a, o, n)

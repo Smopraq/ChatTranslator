@@ -5045,7 +5045,7 @@ local function doHra(pair, toks, i)
     if p and (isAdj(pair, p.key) or PREP[p.key] or CLIT[p.key] and p.key ~= "sa" or strfind(" moja tvoja nasa vasa tato tahle ta nova ktora aka jaka dobra je bola ", " " .. p.key .. " ", 1, true) or p.key == "\3w:that") then return end
     local a, b = bounds(toks, i)
     for m = a, b do if m ~= i and (finite(pair, toks[m]) or toks[m].key == "je" or toks[m].key == "bola" or toks[m].key == "bude") then return end end
-    local pn = p and (isNoun(pair, p) or strfind(" kto kdo on ona nikto nikdo niekto nekdo kazdy ", " " .. p.key .. " ", 1, true) or ADVS[p.key])
+    local pn = p and (isNoun(pair, p) or p.pnoun or strfind(" kto kdo on ona nikto nikdo niekto nekdo kazdy ", " " .. p.key .. " ", 1, true) or ADVS[p.key])
     if pn or strfind(" za dobre zle s so ", " " .. nx.key .. " ", 1, true) or (isNoun(pair, nx) and strfind(nx.key, "[aou]$")) then setKey(pair, t, "plays", 3) end
 end
 local function doIch(pair, toks, i)
@@ -6384,6 +6384,15 @@ local function put(pair, t, v)
 end
 local function number(pair, k) return isNumber(k) or (pair.numberWords and pair.numberWords[k]) end
 
+-- "moja zena" as one learnt piece ("my wife"): its noun, "zena"
+function CT.phraseNoun(k, e)
+    if strsub(k, 1, 1) ~= "\2" or type(e) ~= "string" then return nil end
+    local _, _, d = strfind(e, "^(%a+) %a+")
+    if not d or not strfind(" my your his her our their the this that ", " " .. d .. " ", 1, true) then return nil end
+    local _, _, last = strfind(k, " (%l+)$")
+    local L = CT.pairs["sk-en"].lemmas
+    return last and L and (L.sk.n[last] or L.cs.n[last] or nounOf(L.sk, last) or nounOf(L.cs, last)) and last or nil
+end
 -- a name kept as typed (0.8.48) or the word itself
 function CT.nameOf(pair, t)
     local _, _, d = strfind(t.key or "", "^ctph(%d+)$")
@@ -6392,11 +6401,19 @@ end
 -- what a noun can be in the sentence, and its English: "nom" (subject
 -- form), "obl" (another case), "pl" (plural subject form), "name" (a word
 -- not known); nil for other words
-local function role(pair, t)
+local role
+role = function(pair, t)
     local k = t.key
     if isPlaceholder(k) then return CT.objName and CT.objName[k] and "obl" or "name" end
     if isNumber(k) or W.ADV[k] or W.PREP[k] or W.BREAK[k] or W.MID[k] or OBJ_PRON[k] then return nil end
     local e = anyEnglish(pair, t)
+    -- 0.8.49: a learnt phrase that is a noun with its "my" ("moja zena" = my wife)
+    local pn = type(e) == "string" and t.pnoun
+    if pn then
+        local r = role(pair, { key = pn, orig = pn })
+        local _, _, x = strfind(e, "(%a+)$")
+        return r, x
+    end
     if strsub(k, 1, 3) == "\3w:" then
         if type(e) ~= "string" then return nil end
         local _, _, x = strfind(e, "(%a+)$")
@@ -7453,7 +7470,7 @@ local function markMore(pair, toks)
             -- "padla mi" is a phrase of its own (= I got)
             local subj = toks[i + 1] and pair.phrases[t.key .. " " .. toks[i + 1].key] and true or false
             for j = i + 1, tgetn(toks) do
-                local k2 = toks[j].key
+                local k2 = toks[j].pnoun or toks[j].key
                 if CLAUSE_W[k2] then break end
                 -- object clitics (ma, mi, ťa ...) are never the subject
                 if OBJ_PRON[k2] or k2 == "ma" or k2 == "mi" or k2 == "me" or k2 == "mne" then k2 = "\3clitic" end
