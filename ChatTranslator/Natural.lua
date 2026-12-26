@@ -1086,6 +1086,11 @@ function CT.natEnglish(s, msg)
         end)
     end
     if msg and CT.longEnglish then s = CT.longEnglish(s, msg) end
+    -- 0.8.50: grammar of the finished line (Polish.lua); a fault in it keeps the line
+    if msg and CT.polish and not CT.plainRetry then
+        local ok, r = pcall(CT.polish, s, msg)
+        if ok then s = r else CT.polishErrors = (CT.polishErrors or 0) + 1; CT.polishError = r end
+    end
     return s
 end
 
