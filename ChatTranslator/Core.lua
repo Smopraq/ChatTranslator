@@ -2104,6 +2104,7 @@ local function protect(msg, store, pair, names)
         msg = strgsub(msg, SMILEYS[i], ph)
     end
     if pair and pair.englishGrammar then msg = CT.soundRuns(pair, msg, ph) end
+    if pair and CT.keepSlang then msg = CT.keepSlang(pair, msg, ph) end
     -- 0.8.15: words in quotes keep their quotes ("pažravosť" -> "gluttony")
     if pair and pair.englishGrammar then
         local _, nq = strgsub(msg, '"', '"')

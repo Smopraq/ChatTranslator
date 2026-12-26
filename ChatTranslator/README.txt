@@ -1,4 +1,4 @@
-ChatTranslator 0.8.43 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
+ChatTranslator 0.8.44 - offline chat translator for WoW 1.12.1 (Kronos) and WoW 1.14 Classic
 Slovak and Czech <-> English. Runs fully inside the game: no internet, no program, no DLL.
 
 INSTALL (the same folder works on both clients)
@@ -30,6 +30,10 @@ Close it with the x; /ct ui brings it back, /ct ui reset puts it back in the mid
 The same from chat: /ct on, /ct off, /ct way csen | encs | sken | ensk.
 
 CHANGELOG
+0.8.44 Gamer slang stays as it was typed, in every direction (gg, lol, pls, lvl, lfm, wts, mats, cd, brd, mc,
+       strat ...). NEW FILE Slang.lua, so restart the game once. Slang that was read as another word is fixed
+       (rez was "section", mic "ball", parry "party", destro "sister", nvm "I don't know").
+       "ony", "strat" and "uc" are still Slovak / Czech words unless they stand where a place belongs.
 0.8.43 Everyday lines and phrases, Slovak and Czech -> English only. NEW FILES Phrases.lua, Data_phrases.lua,
        Data_lines.lua: restart the game once (/reload is not enough).
        18,200 short everyday lines the rules got wrong now have their usual English: "na shledanou" = Goodbye, "je mŕtvy" =

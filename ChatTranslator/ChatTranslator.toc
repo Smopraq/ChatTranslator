@@ -2,7 +2,7 @@
 ## Title: ChatTranslator
 ## Notes: Offline chat translator: Slovak and Czech <-> English. Built-in phrase database and Wiktionary word lists. No internet, no external program.
 ## Author: L
-## Version: 0.8.43
+## Version: 0.8.44
 ## SavedVariables: ChatTranslatorDB
 Compat.lua
 Core.lua
@@ -25,6 +25,7 @@ Data_skEN.lua
 Data_forms.lua
 Reflexive.lua
 Natural.lua
+Slang.lua
 Phrases.lua
 Data_phrases.lua
 Data_lines.lua
