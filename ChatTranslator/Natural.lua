@@ -1117,7 +1117,7 @@ do
         for w, v in gfind(WORDS, "([^=;]+)=([^;]+)") do
             local _, _, en, k = strfind(v, "^(.-)|(.+)$")
             en = en or v
-            local kind = k and (tonumber(k) or k) or nil
+            local kind = k and k ~= "inf" and tonumber(k) or k   -- (Lua 5.0 reads "inf" as a number)
             local function put(P, K, I)
                 P[w] = en
                 if K then K[w] = kind end

@@ -4557,6 +4557,7 @@ end
 -- (a function of its own: Core.lua is at Lua's limit of 200 locals)
 ;(function()
 local BREAK = keySet("ze a ale aby ked kdyz lebo protoze pretoze nebo alebo ci jestli ak kto kdo co ktory ktora ktore ktori kteri ktery kde kam preco kedy kym az ako jak kolko")
+BREAK["\2~like"], BREAK["\2~as"], BREAK["\2~as if"], BREAK["\2~just like"] = true, true, true, true   -- CT.likeWords
 local WHW = keySet("kto kdo co kde kam preco kedy ako jak kolko")
 local PREP = keySet("na pre o za u bez od do k ku s so z zo v vo pri po nad pred cez pro ve")
 local COP = keySet("je su som si sme ste bol bola bolo boli nie bude budu nebol nebola")
@@ -5663,7 +5664,7 @@ function Q.oneClause(pair, toks, a, b, first)
         local x = t.key
         if m == vi or m == v.used or m == refl or m == by then m = m + 1
         -- 0.8.42: "ako ja", "nez vcera": the rest is compared, it stays last
-        elseif (x == "ako" or x == "jako" or x == "nez") and m > vi and m < b then v.rest = m; m = b + 1
+        elseif (x == "ako" or x == "jako" or x == "nez" or strfind(x or "", "^\2~")) and m > vi and m < b then v.rest = m; m = b + 1
         elseif (x == "velmi" or x == "moc" or x == "strasne" or x == "hrozne" or x == "fakt" or x == "dost" or x == "celkom" or x == "docela") and toks[m + 1] and m < b and Q.ADVT[toks[m + 1].key] then
             setKey(pair, t, x == "dost" and "pretty" or (x == "fakt" and "really") or (x == "celkom" or x == "docela") and "quite" or "very")
             setKey(pair, toks[m + 1], Q.ADVT[toks[m + 1].key]); tinsert(loc, m); tinsert(loc, m + 1); v.adv = true; m = m + 2
@@ -6188,6 +6189,7 @@ local W = {}
 W.PREP = keySet("v vo na do z zo ze od odo k ku ke o po pri pred s so za pre pro bez beze u nad pod cez skrz medzi mezi kvoli kvuli okolo vedla vedle podla podle proti mimo okrem krome namiesto misto")
 for w in gfind("like at with to about of in for on", "%S+") do W.PREP["\3w:" .. w] = true end    -- set by CT.markSaSi
 W.BREAK = keySet("ze a i ale aby ked kdyz lebo protoze pretoze nebo alebo ci jestli ak jak ako kde kam kedy kdy preco proc co kto kdo kolko kolik ktory ktora ktore ktori ktery kteri kterou ktoru ktoreho ktereho kym nez kdyby keby pokial pokud odkial odkud takze tak zatial zatim az")
+W.BREAK["\2~like"], W.BREAK["\2~as"], W.BREAK["\2~as if"], W.BREAK["\2~just like"] = true, true, true, true   -- CT.likeWords
 W.ADV = keySet("hned teraz ted potom zajtra dnes vcera rano vecer rychlo skoro neskoro pomaly sam sama sami spolu vonku doma domov tam tu tady hore dole znova zase opat")
 W.SAME = keySet("mailbox npc offline online leader")
 W.CLIT = keySet("mi ti mu jej im nam vam ho ju ich ma ta to nas vas me te ji")

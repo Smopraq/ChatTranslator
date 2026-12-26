@@ -10,6 +10,58 @@ CT.phraseList = {}
 function CT.addPhrases(blob)
     for k, v in CT.gfind(blob, "([^=;]+)=([^;]+)") do CT.phraseList[k] = v end
 end
+-- Better meanings of single words (Data_senses.lua), "word=i love|1": kind is
+-- 1-6 for the person, past, inf or imp. They go into the dictionary itself, so
+-- the grammar steps see them. A past form also gets its helper words ("vloupal
+-- jsem", "si vloupal", "vloupal by").
+local SENSES, SN = {}, 0
+function CT.addSenses(blob) SN = SN + 1; SENSES[SN] = blob end
+local function pastForms(P, w, en)
+    local _, _, v, rest = string.find(en, "^(%S+)(.*)$")
+    local base = v == "was" and "be" or CT.englishBase and CT.englishBase[v] or v == "snuck" and "sneak"
+    if not base and string.find(v, "ed$") then
+        base = string.sub(v, 1, -3)
+        -- shared, moved: with e; missed, passed: without; dropped: one letter less
+        if not (CT.pastBase and CT.pastBase[v]) then
+            if string.find(base, "([bdgmnprt])%1$") then base = string.sub(base, 1, -2)
+            elseif string.find(base, "[vcuzg]$") or string.find(base, "[^aeiou][aiou][rkpt]$") and string.len(base) > 3 then base = base .. "e" end
+        end
+    end
+    base = base or v
+    local we = v == "was" and "were" or v
+    local pl = string.find(w, "[iy]$")
+    for f, who in pairs({ som = "i", si = "you", sme = "we", ste = "you" }) do
+        if (f == "sme" or f == "ste") == (pl and true or false) then
+            local x = who .. " " .. (f == "som" and v or we) .. rest
+            P[w .. " " .. f] = x; P[f .. " " .. w] = x
+            P[w .. " by " .. f] = who .. " would " .. base .. rest
+        end
+    end
+    P[w .. " by"] = "would " .. base .. rest
+end
+function CT.applySenses()
+    local pair = CT.pairs and CT.pairs["sk-en"]
+    if not pair then return end
+    for i = 1, SN do
+        for w, v in CT.gfind(SENSES[i], "([^=;]+)=([^;]+)") do
+            local _, _, en, k = string.find(v, "^(.-)|(.+)$")
+            en = en or v
+            local kind = k and k ~= "inf" and tonumber(k) or k   -- (Lua 5.0 reads "inf" as a number)
+            pair.phrases[w] = en
+            pair.verbKind[w] = kind
+            pair.infinitive[w] = kind == "inf" or nil
+            if kind == "past" then pastForms(pair.phrases, w, en) end
+            if pair.czechOverlay and rawget(pair.czechOverlay, w) then
+                pair.czechOverlay[w] = en
+                if pair.czechKinds then pair.czechKinds[w] = kind end
+                if pair.czechInf then pair.czechInf[w] = kind == "inf" or nil end
+            end
+            if pair.expand then pair.expand[w] = nil end
+            if pair.czechExpand then pair.czechExpand[w] = nil end
+        end
+    end
+    SENSES, SN = {}, 0
+end
 -- Single words nothing else knows (Data_words.lua). They stay in memory as
 -- sorted blocks of text and are looked up when needed.
 local WB, WN = {}, 0
@@ -29,7 +81,93 @@ function CT.wordOf(k)
     if not b then return nil end
     return string.sub(WB[lo][2], b + 1, string.find(WB[lo][2], ";", b, true) - 1)
 end
+-- "ako / jako" that compares = like / as, not how ("si ako ryba", "pracuje
+-- jako lekar"). Czech "jako" is never "how". Slovak "ako" is, when a verb
+-- follows ("viem, ako to ide") or when it asks ("ako dlho?").
+local function wset(s) local t = {}; for w in CT.gfind(s, "%S+") do t[w] = true end return t end
+local ASKS = wset("dlho dlouho casto daleko velmi moc vela rychlo hlboko vysoko velky velka velke stary stara davno inak jinak sa se si to ho mu ti mi dobre zle ze na z zo s do pre pro tam tu asi")
+local JUST = wset("rovnako stejne presne podobne")
+local NOOB = wset("noob nub noobi blazon blazen debil idiot blbec retard kreten dement prasa prase vzdy")
+local SAME = wset("rovnaky rovnaka rovnake rovnaku stejny stejna stejne stejnej isty ista iste")
+local WHO = { ja = "me", ty = "you", on = "him", ona = "her", my = "us", vy = "you", oni = "them", ony = "them",
+    tento = "this", tato = "this", toto = "this", tohle = "this", tenhle = "this", tahle = "this", tieto = "these", tyhle = "these", tyto = "these" }
+local function put1(pair, toks, i, en)
+    local k = "\2~" .. en
+    pair.phrases[k] = en
+    toks[i] = { key = k, phrase = true, idiom = true, orig = toks[i].orig }
+end
+local function finite(pair, t)
+    local k = pair.verbKind[t.key]
+    if k then return k ~= "inf" and k ~= "imp" end
+    if pair.pastAux and pair.pastAux[t.key] and t.key ~= "si" then return true end
+    local e = pair.phrases[t.key]
+    return type(e) == "string" and (string.find(e, "^i ") or string.find(e, "^i'") or string.find(e, "^we[ ']") or string.find(e, "^you[ ']")
+        or string.find(e, "^they[ ']") or string.find(e, "^will "))
+end
+-- a word that compares ("silnejsi", "viac"): "ako" after it is than
+local MORE = wset("viac viacej vic vice menej mene lepsi lepsia lepsie lepe lepsiu horsi horsia horsie hure vacsi vacsia vacsie vetsi mensi radsej radeji skor skorej drive iny ina ine jiny jina jine inak jinak")
+function CT.likeWords(pair, toks)
+    for i = 1, tgetn(toks) do
+        local t, nx, p0 = toks[i], toks[i + 1], toks[i - 1]
+        if not t then break end   -- (tokens were joined)
+        local r = strlower(CT.stripAccents(t.orig or ""))
+        if nx and not t.idiom and not nx.idiom and (r == "jako" or r == "ako") then
+            local x = strlower(CT.stripAccents(nx.orig or ""))
+            local pw = p0 and strlower(CT.stripAccents(p0.orig or "")) or ""
+            local pe = p0 and pair.phrases[p0.key] or ""
+            if type(pe) ~= "string" then pe = "" end
+            -- "jako je tato" = like this
+            if (x == "je" or x == "su" or x == "jsou") and toks[i + 2] and not toks[i + 2].idiom and not (i == 1 and pair.sepAsk) then
+                local y = strlower(CT.stripAccents(toks[i + 2].orig or ""))
+                if y == "tato" or y == "tento" or y == "toto" or y == "tyto" or y == "tieto" or r == "jako" and y ~= "to" and not finite(pair, toks[i + 2]) then
+                    tremove(toks, i + 1); nx = toks[i + 1]; x = y
+                end
+            end
+            local verb, inf = false, false
+            for j = i + 1, tgetn(toks) do
+                if j > i + 1 and pair.clauseBreak and pair.clauseBreak[toks[j].key] then break end
+                if finite(pair, toks[j]) then verb = true end
+                if pair.infinitive[toks[j].key] then inf = true end
+            end
+            -- "ako healer potrebujem manu" = as a healer I need mana
+            local role = i == 1 and not finite(pair, nx) and not WHO[x] and not ASKS[x] and not string.find(x, "^ak") and toks[i + 2]
+                and (pair.verbKind[toks[i + 2].key] == 1 or toks[i + 2].key == "som") and string.find(x, "[^oey]$")
+            local than = false
+            for j = math.max(1, i - 3), i - 1 do
+                local o = strlower(CT.stripAccents(toks[j].orig or ""))
+                if MORE[o] or string.find(o, "ejsi[aeumc]?h?$") or string.find(o, "[dhkgrz]si[aeu]?$") and string.len(o) > 4 then than = true end
+            end
+            than = than or string.find(pe, "er$") or string.find(pe, "^more") or string.find(pe, "^less") or string.find(pe, "other") or string.find(pe, "different")
+            if x == "vzdy" or x == "vzdycky" or x == "obvykle" or x == "obycajne" or x == "zvycajne" then
+                put1(pair, toks, i, "as"); if x == "obvykle" or x == "obycajne" or x == "zvycajne" then put1(pair, toks, i + 1, "usual") end
+            elseif x == "keby" or x == "kdyby" or x == "by" and r == "jako" then
+                put1(pair, toks, i, "as if"); tremove(toks, i + 1)
+                break
+            elseif not than and (r == "jako" or role or not verb and not inf and not ASKS[x] and not (i == 1 and pair.sepAsk)) and x ~= "ze" and x ~= "aj" and x ~= "prvy" and x ~= "prvni" and x ~= "prva" and pw ~= "nieco"
+                and (tgetn(toks) > 2 or pair.phrases[nx.key]) then
+                local en = "like"
+                if pw == "tak" or pw == "taky" or pw == "taka" or pw == "takove" or SAME[pw] and not JUST[pw] then en = "as"
+                else
+                    for j = 1, i - 1 do
+                        local o = strlower(CT.stripAccents(toks[j].orig or ""))
+                        if string.find(o, "^prac") or string.find(o, "^sluz") or string.find(o, "^slouz") or string.find(o, "pouzi") or string.find(o, "^vnim")
+                           or string.find(o, "defin") or string.find(o, "oznac") or string.find(o, "znam") or string.find(o, "^hra") then en = "as" end
+                    end
+                    if role then en = "as" end
+                    if NOOB[x] then en = "like" end
+                end
+                if WHO[x] and (not verb or r == "jako" and toks[i + 2] and not (finite(pair, toks[i + 2]) and WHO[x] ~= "him")) then put1(pair, toks, i + 1, WHO[x]) end
+                if JUST[pw] then
+                    put1(pair, toks, i, pw == "podobne" and "similar to" or pw == "presne" and "exactly like" or "just like"); tremove(toks, i - 1)
+                    break
+                end
+                put1(pair, toks, i, en)
+            end
+        end
+    end
+end
 function CT.matchPhrases(pair, toks)
+    CT.likeWords(pair, toks)
     local L = CT.phraseList
     local w = {}
     local n = tgetn(toks)
