@@ -10,6 +10,25 @@ CT.phraseList = {}
 function CT.addPhrases(blob)
     for k, v in CT.gfind(blob, "([^=;]+)=([^;]+)") do CT.phraseList[k] = v end
 end
+-- Single words nothing else knows (Data_words.lua). They stay in memory as
+-- sorted blocks of text and are looked up when needed.
+local WB, WN = {}, 0
+function CT.addWords(blob)
+    local _, _, first = string.find(blob, "^([^=]+)=")
+    WN = WN + 1
+    WB[WN] = { first, ";" .. blob }
+end
+function CT.wordOf(k)
+    if WN == 0 or k < WB[1][1] or not string.find(k, "^%l+$") then return nil end
+    local lo, hi = 1, WN
+    while lo < hi do
+        local mid = math.floor((lo + hi + 1) / 2)
+        if WB[mid][1] <= k then lo = mid else hi = mid - 1 end
+    end
+    local _, b = string.find(WB[lo][2], ";" .. k .. "=", 1, true)
+    if not b then return nil end
+    return string.sub(WB[lo][2], b + 1, string.find(WB[lo][2], ";", b, true) - 1)
+end
 function CT.matchPhrases(pair, toks)
     local L = CT.phraseList
     local w = {}
@@ -25,7 +44,7 @@ function CT.matchPhrases(pair, toks)
         while m >= 1 do
             local key = w[i]
             for j = i + 1, i + m - 1 do key = key .. " " .. w[j] end
-            local e = L[key]
+            local e = L[key] or m == 1 and CT.wordOf(key)
             if e then
                 if CT.PHLOG then CT.PHLOG(key) end
                 pair.phrases["\2" .. key] = e

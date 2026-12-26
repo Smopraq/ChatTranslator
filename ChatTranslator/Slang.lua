@@ -1,4 +1,4 @@
--- ChatTranslator: gamer slang stays as it was typed (0.8.44), in every
+-- ChatTranslator: gamer slang stays as it was typed (0.8.44, more words in 0.8.45), in every
 -- direction. "gg" is not "dobrá hra", "brd" is not "Blackrock Depths".
 -- Slovak / Czech -> English: the sentence is translated as before (so "do
 -- brd" is still a place to go to) and the slang goes back in afterwards.
@@ -15,10 +15,11 @@ end
 
 local KEEP = set("gg ggwp wp gj glhf gl hf lol lmao rofl xd omg omfg wtf brb bbl btw idk imo imho tbh nvm np thx tyvm yw pls plz sry gz gratz grats ding "
     .. "pst wts wtb wtt lf lfg lfm oom dc afk ms cc aoe crit crits mats pots lvl xp exp cd cds hp mp fp hs pala shammy sham ts rekt pwned "
-    .. "wsg ab av mc bwl zg aq aq20 aq40 ony naxx strat scholo ubrs lbrs brd dm rfc sfk vc sm rfk rfd ulda uld zf mara st uc og kara")
+    .. "wsg ab av mc bwl zg aq aq20 aq40 ony naxx strat scholo ubrs lbrs brd dm rfc sfk vc sm rfk rfd ulda uld zf mara st uc og kara "
+    .. "irl ench respec bis bg bgs pug pugs fc nerf nerfed noob nub aggro gank ninja dkp gm gkick")
 -- only when English is read. "ty" is not here: in Slovak it is "you", so
 -- "ty for the group" still becomes a thank you.
-local ENGLISH = set("os ez bio dd pot proc wc dps")
+local ENGLISH = set("os ez bio dd pot proc wc dps inv invs farm lock rez res ress port summ adds wipe trash sheep kite dispel alt alts ah cod sr hr op los inc lag pat resto")
 -- talent trees keep their name next to a class
 local SPEC = set("arms fury prot holy shadow frost fire arcane feral resto balance disc combat sub destro affli demo ret elemental enh")
 local CLASS = set("mage rogue warrior priest pala paladin druid hunter warlock lock shaman shammy war sham spec tank healer dps")
@@ -35,7 +36,10 @@ local HOLD = set("rez parry stam destro nvm")
 local ALIAS = { mic = "mikrofon", ony = "onyxia", strat = "stratholme", uc = "undercity" }
 -- Slovak or Czech words too (ony = they, uc = teach, strat = lose, st):
 -- a place only after a word like "do" / "na", or next to other slang
-local PLACE = set("ony strat uc")
+local PLACE = set("ony")
+-- these two only before "sa", "to", "ho" (strat to = lose it, uc sa = learn)
+local VERB = set("strat uc")
+local OBJ = set("sa se to ho ju ji ich je ma me ta te nas vas ta tu ten toho ti mu")
 local BEFORE = set("na do v ve z zo ze lf lfm lfg pre pro cez pres alebo nebo")
 local JOIN = set("alebo nebo a")
 -- what the translation says for a slang word
@@ -103,9 +107,8 @@ local function alias(msg)
         if full and PLACE[k] then
             local p, x, y = ws[i - 1] and ws[i - 1].k or "", ws[i + 1] and ws[i + 1].k or "", ws[i + 2] and ws[i + 2].k or ""
             if not (BEFORE[p] or KEEP[p] or lfm(p) or KEEP[x] or JOIN[x] and KEEP[y]) then full = nil end
-            -- "strat ud" is known as it is
-            if WINGED[k] and WING[x] then full = nil end
         end
+        if full and VERB[k] and (WINGED[k] and WING[ws[i + 1] and ws[i + 1].k or ""] or OBJ[ws[i + 1] and ws[i + 1].k or ""]) then full = nil end
         if full then
             table.insert(out, strsub(msg, pos, ws[i].a - 1))
             table.insert(out, full)
@@ -149,7 +152,13 @@ local function putBack(out, msg, opts)
         end
         -- slang is not an unknown word: no grey colour
         local us, ue = opts and opts.unknownStart, opts and opts.unknownEnd
-        if us and ue and (KEEP[k] or HOLD[k] or lfm(k)) then
+        local _, _, num = strfind(k, "^lf(%d+)m$")
+        if num then
+            us, ue = us or "", ue or ""
+            local a, b = strfind(strlower(out), strlower(us .. "lf" .. ue .. " " .. num .. " " .. us .. "m" .. ue), 1, true)
+            if not a then a, b = strfind(strlower(out), strlower(us .. "lf" .. ue .. " " .. num .. " have"), 1, true) end
+            if a then out = strsub(out, 1, a - 1) .. ws[i].w .. strsub(out, b + 1) end
+        elseif us and ue and (KEEP[k] or HOLD[k] or lfm(k)) then
             local a, b = strfind(strlower(out), strlower(us .. ws[i].w .. ue), 1, true)
             if a then out = strsub(out, 1, a - 1) .. ws[i].w .. strsub(out, b + 1) end
         end
@@ -166,9 +175,11 @@ function CT.Translate(pairId, msg, opts)
     local r1, r2, r3, r4 = translate(pairId, src, opts)
     if type(r1) == "string" then
         if pair.englishGrammar then r1 = putBack(r1, msg, opts) end
+        -- "wipe (všetci mŕtvi)": no explanations behind the word
+        if not pair.englishGrammar and not strfind(msg, "(", 1, true) then r1 = strgsub(r1, " %([^%(%)]+%)", "") end
         -- "gg everyone", not "Gg everyone"
         local _, _, w = strfind(msg, "^%s*(%l[%w]*)")
-        if w and (KEEP[w] or ENGLISH[w] or HOLD[w] or lfm(w)) and strlower(strsub(r1, 1, strlen(w))) == w
+        if w and (KEEP[w] or HOLD[w] or lfm(w) or not pair.englishGrammar and ENGLISH[w]) and strlower(strsub(r1, 1, strlen(w))) == w
             and not strfind(strsub(r1, strlen(w) + 1, strlen(w) + 1), "[%w\128-\255]") then
             r1 = w .. strsub(r1, strlen(w) + 1)
         end

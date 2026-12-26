@@ -14,7 +14,7 @@ CT.LUA51 = (string.gmatch ~= nil)
 -- ChatTranslator's own version: the same number as "## Version" in both
 -- .toc files (tests/version_check.sh checks that). Shown on login, in
 -- /ct status, in the panel header and in the minimap button tooltip.
-CT.VERSION = "0.8.44"
+CT.VERSION = "0.8.45"
 
 -- The other files are written with Lua 5.0 names. On the 1.14 client some
 -- of these still exist but only raise an error when called:
